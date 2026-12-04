@@ -68,6 +68,7 @@ DEFAULT_DAY_TOLERANCE = 0.02                # live vs portal per day, share of t
 DEFAULT_DAY_TOLERANCE_WH = 50               # ... but at least this much
 DEFAULT_HOUR_TOLERANCE = 0.02               # live vs portal per hour, share of the portal value
 DEFAULT_HOUR_TOLERANCE_WH = 20              # ... but at least this much (live and portal agree to ~1 Wh)
+MISSING_HOURS_PER_DAY = 4                   # a day is still compared with up to this many hours missing
 
 SOURCES = ('live', 'portal', 'portal_substitute', 'reconstructed', 'portal_partial')
 OUTPUT_HEADER = ['start_local', 'start_utc', 'kwh', 'source', 'sum_kwh', 'portal_kwh', 'flag']
@@ -384,35 +385,51 @@ class Validation:
     live_wh: int = 0
     days: list = field(default_factory=list)       # (local date, portal Wh, live Wh)
     bad_days: list = field(default_factory=list)
+    substitute_days: list = field(default_factory=list)   # local dates live has but the portal only estimated
 
 
 def validate(portal: dict, live: dict, zone: ZoneInfo, tolerance: float = DEFAULT_DAY_TOLERANCE,
              tolerance_wh: int = DEFAULT_DAY_TOLERANCE_WH) -> Validation:
-    """The live counter against fully measured portal hours, per hour and per local day (only days on
-    which every hour has both)."""
-    ph = {h: v for h, (v, n, sub) in portal_hours(portal).items() if n == 4 and not sub}
+    """The live counter against fully measured portal hours, per hour and per local day. A day is
+    compared over the hours both have, when at most `MISSING_HOURS_PER_DAY` of its hours lack one of
+    them (a reception gap or a misread phase must not hide a whole day). Days that live covers but
+    the portal has only as substitute values (Ersatzwerte, as after a meter change) cannot be
+    compared; they are listed in `substitute_days` instead of being skipped silently."""
+    hours = portal_hours(portal)
+    ph = {h: v for h, (v, n, sub) in hours.items() if n == 4 and not sub}
+    substituted = {h for h, (v, n, sub) in hours.items() if sub}
     both = sorted(set(ph) & set(live))
     result = Validation(hours=len(both))
-    if not both:
-        return result
-    result.mean_abs_wh = sum(abs(live[h] - ph[h]) for h in both) / len(both)
-    result.portal_wh = sum(ph[h] for h in both)
-    result.live_wh = sum(live[h] for h in both)
+    if both:
+        result.mean_abs_wh = sum(abs(live[h] - ph[h]) for h in both) / len(both)
+        result.portal_wh = sum(ph[h] for h in both)
+        result.live_wh = sum(live[h] for h in both)
     per_day: dict = defaultdict(lambda: [0, 0, 0])
     for h in both:
         d = per_day[h.astimezone(zone).date()]
         d[0] += ph[h]
         d[1] += live[h]
         d[2] += 1
-    for day in sorted(per_day):
-        p, r, n = per_day[day]
+    live_days: dict = defaultdict(int)
+    for h in live:
+        live_days[h.astimezone(zone).date()] += 1
+    sub_days: dict = defaultdict(int)
+    for h in substituted & set(live):
+        sub_days[h.astimezone(zone).date()] += 1
+
+    def expected(day):
         start = datetime(day.year, day.month, day.day, tzinfo=zone)
-        expected = round(((start + timedelta(days=1)).astimezone(UTC) - start.astimezone(UTC)) / HOUR)
-        if n != expected:
-            continue
-        result.days.append((day, p, r))
-        if abs(r - p) > max(tolerance * p, tolerance_wh):
-            result.bad_days.append((day, p, r))
+        return round(((start + timedelta(days=1)).astimezone(UTC) - start.astimezone(UTC)) / HOUR)
+
+    for day in sorted(set(per_day) | set(sub_days)):
+        need = expected(day) - MISSING_HOURS_PER_DAY
+        p, r, n = per_day.get(day, (0, 0, 0))
+        if n >= need:
+            result.days.append((day, p, r))
+            if abs(r - p) > max(tolerance * p, tolerance_wh):
+                result.bad_days.append((day, p, r))
+        elif sub_days.get(day) and live_days[day] >= need:
+            result.substitute_days.append(day)
     return result
 
 

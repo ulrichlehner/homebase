@@ -235,6 +235,11 @@ TEXTS = {
         'deviation.title': 'LINZ NETZ Energy: live meter and portal differ',
         'deviation.text': 'On these days the live meter readings differ from the portal by more than 2 % '
                           '(live / portal): {details}. The live values are kept; please check the live source (for example the receiver) and the meter.',
+        'unchecked.title': 'LINZ NETZ Energy: live meter cannot be checked',
+        'unchecked.text': 'For {count} days ({first} to {last}) the portal has only substitute values, so the '
+                          'live meter could not be compared with it. That usually means LINZ NETZ changed the '
+                          'meter. Check that the live source still reads your meter: the meter number in the '
+                          'received telegrams must match the one on the meter.',
         'entity.last_portal_fetch': 'Last portal fetch',
         'entity.portal_data_until': 'Portal data until',
         'entity.live_data_until': 'Live data until',
@@ -603,6 +608,11 @@ TEXTS = {
         'page.contract_requested': 'Wird gespeichert, die Seite aktualisiert sich selbst.',
         'page.contract_saved': 'Gespeichert, die Kosten sind berechnet.',
         'page.contract_invalid': 'Nicht gespeichert: bitte Datum und Zahlen prüfen.',
+        'unchecked.title': 'LINZ NETZ Energy: Live-Zähler nicht prüfbar',
+        'unchecked.text': 'Seit {count} Tagen ({first} bis {last}) hat das Portal nur Ersatzwerte, der '
+                          'Live-Zähler ließ sich daher nicht mit ihm vergleichen. Meist hat LINZ NETZ den '
+                          'Zähler getauscht. Prüfe, ob die Live-Quelle noch deinen Zähler empfängt: die '
+                          'Zählernummer in den empfangenen Telegrammen muss der am Zähler entsprechen.',
         'deviation.title': 'LINZ NETZ Energy: Live-Zähler und Portal weichen ab',
         'deviation.text': 'An diesen Tagen weichen die Live-Werte des Zählers um mehr als 2 % vom Portal ab '
                           '(Live / Portal): {details}. Die Live-Werte bleiben; bitte die Live-Quelle (etwa den Empfänger) und den Zähler prüfen.',

@@ -169,6 +169,29 @@ def test_incomplete_days_are_not_compared():
     assert v.hours == 1 and v.days == []
 
 
+def test_a_day_with_a_few_missing_hours_is_compared_over_the_rest():
+    day = datetime(2026, 10, 5, tzinfo=ZONE).astimezone(UTC)
+    portal, live = {}, {}
+    for i in range(24):
+        h = day + i * F.HOUR
+        portal.update(quarters(h, 100))
+        if i not in (3, 4, 5):                       # a misread phase on the live side
+            live[h] = 600
+    v = F.validate(portal, live, ZONE)
+    assert v.days == [(date(2026, 10, 5), 21 * 400, 21 * 600)] and len(v.bad_days) == 1
+
+
+def test_days_with_only_substitute_portal_values_are_listed():
+    day = datetime(2026, 11, 2, tzinfo=ZONE).astimezone(UTC)
+    portal, live = {}, {}
+    for i in range(24):
+        h = day + i * F.HOUR
+        portal.update(quarters(h, 100, substitute=True))
+        live[h] = 600
+    v = F.validate(portal, live, ZONE)
+    assert v.days == [] and v.substitute_days == [date(2026, 11, 2)]
+
+
 # -- Files ------------------------------------------------------------------------------
 
 def test_read_counter_history_skips_unavailable(tmp_path):
