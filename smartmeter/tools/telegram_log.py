@@ -26,8 +26,12 @@ from datetime import datetime
 
 FANTASY_ID = '78563412'           # 12345678, little endian BCD as in the telegram
 TELEGRAM = re.compile(r'telegram=\|([0-9A-F]+)_([0-9A-F]+)\|')
-RECORDS = re.compile(r'0C78([0-9A-F]{8})066D([0-9A-F]{12})0E(0[0-9A-F])([0-9A-F]{12})0E(8[0-9A-F])3C([0-9A-F]{12})'
+# the fabrication number and the date come in either order: number first (Develco version 01),
+# date first (version 03)
+HEAD = r'(?:0C78(?P<id>[0-9A-F]{8})066D(?P<time>[0-9A-F]{12})|066D(?P<time2>[0-9A-F]{12})0C78(?P<id2>[0-9A-F]{8}))'
+RECORDS = re.compile(HEAD + r'0E(0[0-9A-F])([0-9A-F]{12})0E(8[0-9A-F])3C([0-9A-F]{12})'
                      r'0B2B([0-9A-F]{6})0BAB3C([0-9A-F]{6})')
+FABRICATION = re.compile(r'^((?:066D[0-9A-F]{12})?0C78)[0-9A-F]{8}')
 SPEC = ('03', '83')
 UNIT_WH = {'00': 0.001, '01': 0.01, '02': 0.1, '03': 1, '04': 10, '05': 100, '06': 1000, '07': 10000}
 
@@ -59,7 +63,8 @@ def decode(payload):
     m = RECORDS.search(payload)
     if not m:
         return None
-    _, t, vi, di, ve, de, pw, pwe = m.groups()
+    t = m.group('time') or m.group('time2')
+    vi, di, ve, de, pw, pwe = m.groups()[4:]
     return {'time': meter_time(t), 'import_vif': vi, 'import_digits': bcd(di), 'export_vif': ve,
             'export_digits': bcd(de), 'power_w': bcd(pw), 'export_power_w': bcd(pwe)}
 
@@ -71,7 +76,7 @@ def anonymise(header, payload):
     # header: L C M(2) A(4) ver type CI(7A) acc status cfg(2) [2F2F]
     acc = header[22:24]
     body = header[2:4] + header[4:8] + FANTASY_ID + header[16:20] + '7A' + acc + '00' + '0000'
-    payload = re.sub(r'^0C78[0-9A-F]{8}', '0C78' + FANTASY_ID, payload)
+    payload = FABRICATION.sub(lambda m: m.group(1) + FANTASY_ID, payload)
     data = body + payload
     return f'{len(data) // 2:02X}' + data
 
