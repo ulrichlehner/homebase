@@ -270,8 +270,12 @@ after the portal's last one are removed from the statistic, so it ends without a
   100 Wh). Without a power sensor such hours are split evenly and count as **estimates**: the
   portal value replaces them as soon as the portal has them, and until then the page shows them
   as "estimated hours", an info, not a deviation,
-- compares the live meter with the portal for every day both have complete, and sends a notification
-  when a day differs by more than 2 % (the live value is kept),
+- compares the live meter with the portal for every day both have (up to 4 hours may be missing on
+  either side, the rest is compared), and sends a notification when a day differs by more than 2 %
+  (the live value is kept),
+- sends a notification when the portal has had only substitute values for 3 days or more while the
+  live meter kept counting: the live meter cannot be checked then, and the usual cause is a meter
+  change, after which the live source may still be receiving the old meter,
 - archives the readings in its own folder: the raw readings of the last 90 days and the cleaned
   hourly values for good. Home Assistant's recorder drops raw states after 10 days by default; the
   archive is independent of that.

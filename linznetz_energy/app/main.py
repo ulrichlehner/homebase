@@ -77,6 +77,8 @@ SETUP_NOTIFICATION = 'linznetz_energy_setup'
 SECRET_NOTIFICATION = 'linznetz_energy_secret'
 GRID_NOTIFICATION = 'linznetz_energy_grid_prices'
 DEVIATION_NOTIFICATION = 'linznetz_energy_deviation'
+UNCHECKED_NOTIFICATION = 'linznetz_energy_unchecked'
+UNCHECKED_DAYS = 3             # days in a row the portal only estimated, before the notification
 PRICES_NOTIFICATION = 'linznetz_energy_price_sensors'
 LIVE_HISTORY_DAYS = 10            # how far back the first read of the live counter goes (HA's default purge_keep_days)
 CHECK_DAYS = 7                  # days of live/portal comparison for the status and the notification
@@ -486,13 +488,31 @@ def compare_live(inputs: Inputs, zone: ZoneInfo, now: datetime) -> dict:
     since = (now - timedelta(days=CHECK_DAYS)).astimezone(zone).date()
     last = result.days[-1] if result.days else None
     hours = fusion.fuse(inputs.portal, inputs.live, {}, inputs.estimated)
+    unchecked = [d for d in result.substitute_days if d >= since and (not last or d > last[0])]
     return {
         'last_day': last[0].isoformat() if last else None,
         'last_day_percent': round(100 * (last[2] - last[1]) / last[1], 2) if last and last[1] else None,
         'bad_days': [(d.isoformat(), p, r) for d, p, r in result.bad_days if d >= since],
         'deviating_hours': sum(1 for h in hours if h.flag == 'deviation' and h.start.astimezone(zone).date() >= since),
         'estimated_hours': sum(1 for h in hours if h.flag == 'estimated'),
+        'unchecked_days': [d.isoformat() for d in unchecked],
     }
+
+
+def notify_unchecked(hass, store: Path, days: list, lang: str) -> None:
+    """Days the live meter covers but the portal has only as substitute values cannot be checked.
+    Several in a row usually mean a meter change: the live source may still read the old meter.
+    Notified once per such run of days, dismissed when a day can be compared again."""
+    state = read_state(store)
+    if len(days) >= UNCHECKED_DAYS:
+        if state.get('unchecked_notified') != days[0]:
+            notify(hass, UNCHECKED_NOTIFICATION, t(lang, 'unchecked.title'),
+                   t(lang, 'unchecked.text', count=len(days), first=days[0], last=days[-1]))
+            state['unchecked_notified'] = days[0]
+            write_state(store, state)
+    elif state.pop('unchecked_notified', None):
+        notify(hass, UNCHECKED_NOTIFICATION, '', None)
+        write_state(store, state)
 
 
 def _range(times: list, zone: ZoneInfo, unit_fmt: str = '%d.%m.%Y %H:%M') -> Optional[dict]:
@@ -680,6 +700,8 @@ def run_once(hass, options: Options, store: Path, tz: str, now: datetime, lang: 
             state = read_state(store)   # afresh: this run's copy predates update_live's changes
             state['deviation_notified'] = sorted(set(state.get('deviation_notified', [])) | {d for d, _, _ in new})[-60:]
             write_state(store, state)
+    if check is not None:
+        notify_unchecked(hass, store, check['unchecked_days'], lang)
 
     web.write_status(store, phase='statistics', detail='', data=data_status(inputs, zone),
                      live_check=check)
@@ -839,7 +861,9 @@ def remove_portal_statistic(hass, options: Options, store: Path, state: dict) ->
         logger.warning('Could not delete the old statistic %s: %s', options.portal_statistic, err)
         return
     state['portal_statistic_removed'] = True
-    write_state(store, state)
+    fresh = read_state(store)   # the run's copy predates the live update and the notices
+    fresh['portal_statistic_removed'] = True
+    write_state(store, fresh)
 
 
 def live_meter_candidates(hass) -> list:
@@ -932,7 +956,7 @@ def handle_live_meter_request(hass, store: Path) -> None:
     web.write_status(store, live_meter_request=None, live_meter_result={'state': 'saved', 'entity': entity_id})
 
 
-ALL_NOTIFICATIONS = (PRICES_NOTIFICATION, LOGIN_NOTIFICATION, IMPORT_NOTIFICATION, DOWNLOAD_NOTIFICATION, SETUP_NOTIFICATION, SECRET_NOTIFICATION,
+ALL_NOTIFICATIONS = (PRICES_NOTIFICATION, UNCHECKED_NOTIFICATION, LOGIN_NOTIFICATION, IMPORT_NOTIFICATION, DOWNLOAD_NOTIFICATION, SETUP_NOTIFICATION, SECRET_NOTIFICATION,
                      GRID_NOTIFICATION,
                      DEVIATION_NOTIFICATION)
 

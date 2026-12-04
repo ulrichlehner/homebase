@@ -50,8 +50,8 @@ live power plus import/export counters, usable in the Energy dashboard. Scraping
     number. Depending on the meter it is the meter number from the portal (a Develco of version 03)
     or a different number (version 01). Take it from the app log, from the telegram of the matching
     electricity meter, and check that the meter number inside the decrypted telegram is yours.
-  - After a meter swap the old meter may keep sending nearby, and the old key may keep working.
-    Readings that still arrive prove nothing: compare the meter number in the telegram.
+  - After a meter change, check that the meter number in the received telegrams matches the one
+    on the meter before relying on the readings.
   - Old readings from the CSV files may have to be merged into HA's history. Counters must line up
     with the live meter, or `total_increasing` breaks in the Energy dashboard.
 - **Wrong or zero energy values, sometimes** (found 2026-10-06, analysed 2026-10-15): see
