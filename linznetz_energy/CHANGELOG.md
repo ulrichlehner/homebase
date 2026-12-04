@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.3](https://github.com/ulrichlehner/homebase/compare/v1.12.2...v1.12.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* the live check flags a meter change within days instead of weeks ([#89](https://github.com/ulrichlehner/homebase/issues/89)) ([d46e479](https://github.com/ulrichlehner/homebase/commit/d46e47902b2159f9f24d4bb3e5f9895ece6127e9))
+
 ## [1.12.2](https://github.com/ulrichlehner/homebase/compare/v1.12.1...v1.12.2) (2026-12-04)
 
 
