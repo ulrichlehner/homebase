@@ -385,17 +385,43 @@ class Inputs:
         return fusion.fuse(self.portal, self.live, self.reconstructed, self.estimated)
 
 
+def live_meter_unique_id(hass, entity_id: str) -> Optional[str]:
+    """The registry's unique ID of the live counter: it tells a new meter behind the same entity ID
+    (a meter swap where the new meter's entity was renamed to the old ID). None when unknown."""
+    try:
+        return (hass.call('config/entity_registry/get', entity_id=entity_id) or {}).get('unique_id')
+    except HomeAssistantError as err:
+        logger.warning('Could not look up %s in the entity registry: %s', entity_id, err)
+        return None
+
+
+def sync_live_meter(hass, options: Options, store: Path) -> None:
+    """Starts a new live archive when the live counter is another one than last time: another
+    entity, none at all (portal only), or the same entity ID with another unique ID (a new meter).
+    Its readings do not continue the old ones, and the old live hours must not stay the primary
+    source of the statistic."""
+    state = read_state(store)
+    entity = options.live_meter_entity
+    unique_id = live_meter_unique_id(hass, entity) if entity else None
+    before, before_uid = state.get('live_meter_entity', ''), state.get('live_meter_unique_id')
+    changed = entity != before or bool(unique_id and before_uid and unique_id != before_uid)
+    if changed and before:
+        logger.info('Live meter changed from %s (%s) to %s (%s), starting a new live archive',
+                    before, before_uid, entity or '(none)', unique_id)
+        livearchive.clear(store, options.metering_point)
+    if changed or unique_id != before_uid:
+        state['live_meter_entity'] = entity
+        if unique_id:
+            state['live_meter_unique_id'] = unique_id
+        else:
+            state.pop('live_meter_unique_id', None)
+        write_state(store, state)
+
+
 def update_live(hass, options: Options, store: Path, now: datetime) -> dict:
     """New raw states of the live counter from HA into the live archive (see homebase.livearchive).
-    Another entity than last time starts a new archive."""
-    state = read_state(store)
-    if state.get('live_meter_entity') != options.live_meter_entity:
-        if state.get('live_meter_entity'):
-            logger.info('Live meter changed from %s to %s, starting a new live archive',
-                        state['live_meter_entity'], options.live_meter_entity)
-            livearchive.clear(store, options.metering_point)
-        state['live_meter_entity'] = options.live_meter_entity
-        write_state(store, state)
+    Another counter than last time starts a new archive (sync_live_meter)."""
+    sync_live_meter(hass, options, store)
     last = livearchive.last_raw_time(store, options.metering_point)
     since = last - timedelta(hours=1) if last else now - timedelta(days=LIVE_HISTORY_DAYS)
     states = hass.history(options.live_meter_entity, since)
@@ -532,6 +558,21 @@ def import_statistic(hass, statistic_id: str, name: Optional[str], stats: list, 
         hass.import_statistics(metadata, stats[i:i + IMPORT_CHUNK])
 
 
+def drop_stale_tail(hass, options: Options, store: Path, last: datetime) -> None:
+    """Importing overwrites hours but never deletes any. When the newest hour is earlier than in
+    the last run (the live hours of a removed or swapped live meter went away), the statistics
+    would keep those hours after it, ending in a jump. Clearing them first lets the import that
+    follows write the whole history again, without the stale hours."""
+    state = read_state(store)
+    written = state.get('statistic_last_hour')
+    if written and datetime.fromisoformat(written) > last:
+        logger.info('Statistics end at %s but held hours up to %s, clearing them before the import',
+                    last.isoformat(), written)
+        hass.clear_statistics([options.consumption_statistic, options.cost_statistic])
+    state['statistic_last_hour'] = last.isoformat()
+    write_state(store, state)
+
+
 def notify(hass, notification_id: str, title: str, message: Optional[str]) -> None:
     """Creates the notification, or dismisses it when message is None."""
     try:
@@ -627,6 +668,8 @@ def run_once(hass, options: Options, store: Path, tz: str, now: datetime, lang: 
             update_live(hass, options, store, now)
         except HomeAssistantError as err:
             logger.warning('Could not read the live counter %s: %s', options.live_meter_entity, err)
+    else:
+        sync_live_meter(hass, options, store)   # live meter removed: its hours go, the portal takes over
     inputs = Inputs.read(store, options.metering_point)
     check = compare_live(inputs, zone, now) if options.live_meter_entity else None
     if check and check['bad_days']:
@@ -634,6 +677,7 @@ def run_once(hass, options: Options, store: Path, tz: str, now: datetime, lang: 
         if new:
             details = ', '.join(f'{d}: {r / 1000:.2f} / {p / 1000:.2f} kWh' for d, p, r in new)
             notify(hass, DEVIATION_NOTIFICATION, t(lang, 'deviation.title'), t(lang, 'deviation.text', details=details))
+            state = read_state(store)   # afresh: this run's copy predates update_live's changes
             state['deviation_notified'] = sorted(set(state.get('deviation_notified', [])) | {d for d, _, _ in new})[-60:]
             write_state(store, state)
 
@@ -646,6 +690,7 @@ def run_once(hass, options: Options, store: Path, tz: str, now: datetime, lang: 
              inputs.fused()),):
         if hours:
             stats = to_stats(hours)
+            drop_stale_tail(hass, options, store, stats[-1]['start'])
             import_statistic(hass, statistic_id, name, stats)
             logger.info('Imported %s: %d hours %s to %s, %.3f kWh', statistic_id, len(stats),
                         stats[0]['start'].isoformat(), stats[-1]['start'].isoformat(), stats[-1]['sum'])

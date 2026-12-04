@@ -249,7 +249,10 @@ The choice is kept in the app's own folder (and so in its backups); the page is 
 to pick it.
 
 Choosing another counter later starts a new live archive, because its readings do not continue
-the old ones; the hours before stay covered by the portal. With a live meter, the app
+the old ones; the hours before stay covered by the portal. The same happens when you choose no
+live meter at all, and after a meter swap where the new meter's sensor took over the old entity
+ID (the app notices the new unique ID in the entity registry). Hours the old counter had added
+after the portal's last one are removed from the statistic, so it ends without a jump. With a live meter, the app
 
 - reads the new counter readings every hour (only reads, nothing is changed in Home Assistant),
 - cleans them: repeated values count from their first occurrence, phases in which the meter sends

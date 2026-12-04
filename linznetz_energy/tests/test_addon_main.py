@@ -633,6 +633,54 @@ def test_another_live_meter_starts_a_new_archive(tmp_path):
     assert addon.read_state(tmp_path)['live_meter_entity'] == 'sensor.b'
 
 
+def test_a_new_meter_behind_the_same_entity_starts_a_new_archive(tmp_path):
+    # a meter swap: the new meter's entity was renamed to the old entity ID
+    start = datetime(2026, 10, 1, tzinfo=ZONE).astimezone(UTC)
+    o = options(live_meter_entity='sensor.a')
+    hass = FakeHassWithHistory(live_states(start, 3))
+    hass.registry = {'sensor.a': {'unique_id': 'wmbusmeters_00000001_total_energy_consumption'}}
+    addon.update_live(hass, o, tmp_path, start + timedelta(hours=3))
+    assert addon.livearchive.read_hourly(tmp_path, METER)
+    hass.registry = {'sensor.a': {'unique_id': 'wmbusmeters_00000002_total_energy_consumption'}}
+    hass.states = []
+    addon.update_live(hass, o, tmp_path, start + timedelta(hours=4))
+    assert addon.livearchive.read_hourly(tmp_path, METER) == {} and addon.livearchive.read_raw(tmp_path, METER) == {}
+    assert addon.read_state(tmp_path)['live_meter_unique_id'] == 'wmbusmeters_00000002_total_energy_consumption'
+
+
+def test_an_unknown_unique_id_keeps_the_archive(tmp_path):
+    # an archive from before the unique ID was kept, or a registry that cannot be read: no new archive
+    start = datetime(2026, 10, 1, tzinfo=ZONE).astimezone(UTC)
+    o = options(live_meter_entity='sensor.a')
+    hass = FakeHassWithHistory(live_states(start, 3))
+    addon.update_live(hass, o, tmp_path, start + timedelta(hours=3))
+    hass.registry = {'sensor.a': {'unique_id': 'u1'}}
+    addon.update_live(hass, o, tmp_path, start + timedelta(hours=4))
+    assert addon.livearchive.read_hourly(tmp_path, METER)
+    assert addon.read_state(tmp_path)['live_meter_unique_id'] == 'u1'
+
+
+def test_removing_the_live_meter_hands_its_hours_back_to_the_portal(tmp_path, monkeypatch):
+    monkeypatch.setattr(addon, 'fetch_portal', lambda *a: None)
+    monkeypatch.setattr(addon.mqtt_status, 'broker', lambda: None)
+    start = datetime(2026, 10, 1, tzinfo=ZONE).astimezone(UTC)
+    write_readings(tmp_path, hours=24, start=start)                  # portal: 400 Wh per hour
+    hass = FakeHassWithHistory(live_states(start, 30, watts=600))     # a wrong live counter, six hours further
+    addon.run_once(hass, options(live_meter_entity='sensor.a'), tmp_path, 'Europe/Vienna', start + timedelta(hours=30, minutes=7))
+    assert hass.cleared == ()
+    hass.imports.clear()
+    addon.run_once(hass, options(), tmp_path, 'Europe/Vienna', start + timedelta(hours=31, minutes=7))
+    assert addon.livearchive.read_hourly(tmp_path, METER) == {}
+    # the statistics held six hours after the portal's last one: cleared, then written again from the portal
+    assert set(hass.cleared) == {'linznetz_energy:place_grid_consumption', 'linznetz_energy:place_grid_cost'}
+    hours = [s for m, chunk in hass.imports if m['statistic_id'].endswith('_grid_consumption') for s in chunk]
+    assert len(hours) == 24 and hours[-1]['sum'] == pytest.approx(24 * 0.4)
+    # the next run has nothing stale left to clear
+    hass.cleared = ()
+    addon.run_once(hass, options(), tmp_path, 'Europe/Vienna', start + timedelta(hours=32, minutes=7))
+    assert hass.cleared == ()
+
+
 def test_apparmor_profile_is_named_after_the_slug():
     folder = Path(addon.__file__).resolve().parent.parent
     slug = next(l.split(':', 1)[1].strip() for l in (folder / 'config.yaml').read_text().splitlines() if l.startswith('slug:'))
