@@ -46,8 +46,12 @@ live power plus import/export counters, usable in the Energy dashboard. Scraping
   and a Raspberry Pi running Home Assistant.
 - Findings from that setup:
   - The official **Mosquitto MQTT broker** app must be installed.
-  - The meter ID the app needs is **not** the meter number or metering point number from the
-    portal. Take it from the app log, from the telegram of the matching electricity meter.
+  - The meter ID the app needs is the meter's radio address (A field), never the metering point
+    number. Depending on the meter it is the meter number from the portal (a Develco of version 03)
+    or a different number (version 01). Take it from the app log, from the telegram of the matching
+    electricity meter, and check that the meter number inside the decrypted telegram is yours.
+  - After a meter swap the old meter may keep sending nearby, and the old key may keep working.
+    Readings that still arrive prove nothing: compare the meter number in the telegram.
   - Old readings from the CSV files may have to be merged into HA's history. Counters must line up
     with the live meter, or `total_increasing` breaks in the Energy dashboard.
 - **Wrong or zero energy values, sometimes** (found 2026-10-06, analysed 2026-10-15): see
@@ -186,8 +190,8 @@ The app copies `/data/drivers` to its `wmbusmeters.drivers.d` folder on every st
 that folder from its own settings on every start.
 
 **2. Switch the meter.** Tab **Home** → Meters → `driver = amiplus_linznetz`, `id`, `key`, `name`.
-The `id` is the one from the app log, not the meter number from the portal. Save, restart the
-app.
+The `id` is the one from the app log; it may or may not equal the meter number from the portal.
+Save, restart the app.
 
 Naming: `name` becomes the MQTT topic (`wmbusmeters/<name>`), the device name and the prefix of all
 entity names. A readable name such as `<Place> grid` works: Home Assistant shows
