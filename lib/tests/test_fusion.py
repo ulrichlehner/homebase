@@ -182,14 +182,14 @@ def test_a_day_with_a_few_missing_hours_is_compared_over_the_rest():
 
 
 def test_days_with_only_substitute_portal_values_are_listed():
-    day = datetime(2026, 11, 2, tzinfo=ZONE).astimezone(UTC)
+    day = datetime(2026, 3, 2, tzinfo=ZONE).astimezone(UTC)
     portal, live = {}, {}
     for i in range(24):
         h = day + i * F.HOUR
         portal.update(quarters(h, 100, substitute=True))
         live[h] = 600
     v = F.validate(portal, live, ZONE)
-    assert v.days == [] and v.substitute_days == [date(2026, 11, 2)]
+    assert v.days == [] and v.substitute_days == [date(2026, 3, 2)]
 
 
 # -- Files ------------------------------------------------------------------------------

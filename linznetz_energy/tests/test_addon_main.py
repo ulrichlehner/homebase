@@ -434,18 +434,18 @@ def test_a_deviating_day_is_notified_once(tmp_path, monkeypatch):
 
 
 def test_days_the_portal_only_estimated_are_notified_once(tmp_path, monkeypatch):
-    # after a meter change the portal has substitute values while the live source still reads the old meter
+    # the portal has only substitute values (as after a meter change) while the live counter counts on
     monkeypatch.setattr(addon, 'fetch_portal', lambda *a: None)
     monkeypatch.setattr(addon.mqtt_status, 'broker', lambda: None)
-    start = datetime(2026, 11, 2, tzinfo=ZONE).astimezone(UTC)
+    start = datetime(2026, 3, 2, tzinfo=ZONE).astimezone(UTC)
     write_readings(tmp_path, hours=4 * 24, start=start, substitute=True)
     hass = FakeHassWithHistory(live_states(start, 4 * 24 + 2, watts=600))
     o = options(live_meter_entity='sensor.place_grid_total_energy_consumption')
     now = start + timedelta(days=4, hours=2)
     addon.run_once(hass, o, tmp_path, 'Europe/Vienna', now)
     notes = [s[2] for s in hass.services if s[2].get('notification_id') == addon.UNCHECKED_NOTIFICATION]
-    assert len(notes) == 1 and 'For 4 days (2026-11-02 to 2026-11-05)' in notes[0]['message']
-    assert addon.web.read_status(tmp_path)['live_check']['unchecked_days'][0] == '2026-11-02'
+    assert len(notes) == 1 and 'For 4 days (2026-03-02 to 2026-03-05)' in notes[0]['message']
+    assert addon.web.read_status(tmp_path)['live_check']['unchecked_days'][0] == '2026-03-02'
     addon.run_once(hass, o, tmp_path, 'Europe/Vienna', now + timedelta(hours=1))
     assert len([s for s in hass.services if s[2].get('notification_id') == addon.UNCHECKED_NOTIFICATION]) == 1
     # the portal delivers measured values: the days are compared (and differ), the notice goes away
