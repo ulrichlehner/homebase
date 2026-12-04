@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.2](https://github.com/ulrichlehner/homebase/compare/v1.12.1...v1.12.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* a new or removed live meter takes its old hours out of the statistic ([#86](https://github.com/ulrichlehner/homebase/issues/86)) ([c939671](https://github.com/ulrichlehner/homebase/commit/c93967147bd16df5dac06a4b732af451a4018aab))
+* **smartmeter:** telegram_log reads the new meter's record order ([#88](https://github.com/ulrichlehner/homebase/issues/88)) ([521649e](https://github.com/ulrichlehner/homebase/commit/521649e9136eb151d00643ed8aea3724d1dda9cd))
+
 ## [1.12.1](https://github.com/ulrichlehner/homebase/compare/v1.12.0...v1.12.1) (2026-10-27)
 
 
