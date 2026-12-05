@@ -5,7 +5,7 @@ description: Optional guide. Keep CI fast as a project grows - run only what a c
 
 # CI speed
 
-Slow CI costs every PR a wait, and it gets slower in small steps that nobody notices. The agent keeps it fast and watches it (ADR 0045). The user only merges.
+Slow CI costs every PR a wait, and it gets slower in small steps that nobody notices. The agent keeps it fast and watches it ([playbook ADR 0045](https://github.com/ulrichlehner/agent-playbook/blob/main/docs/adr/0045-ci-speed-standard.md)). The user only merges.
 
 Speed never wins over safety. Never skip, weaken or delete a test or a required check to save time. A required check always reports, also when it has nothing to do.
 

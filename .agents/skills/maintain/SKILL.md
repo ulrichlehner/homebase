@@ -5,7 +5,7 @@ description: Optional guide. Keep a project's stack current - do the upgrade wor
 
 # Maintain
 
-Dependabot bumps versions. Some bumps need real work: code changes, config, a new runtime. That work is the agent's job, not the user's (ADR 0044). The user only merges, and decides when users of the project would notice a change.
+Dependabot bumps versions. Some bumps need real work: code changes, config, a new runtime. That work is the agent's job, not the user's ([playbook ADR 0044](https://github.com/ulrichlehner/agent-playbook/blob/main/docs/adr/0044-maintenance-standard.md)). The user only merges, and decides when users of the project would notice a change.
 
 Use the stack's own tools. Never write your own codemod or update bot.
 
@@ -66,9 +66,9 @@ For example, a library that the project needs does not support the new version y
 
 Some things rot without a version bump. Recheck them when you touch the area, and at least once a year:
 
-- External scores and validators change their rules (Lighthouse weighting, structured-data vocabularies). Aim for "green", not a fixed score.
-- Platform dashboards rename settings and change defaults. Compare the setup steps in the README with the platform.
-- Privacy and consent rules change. Reread what the privacy page says against what the product really stores and sends.
+- External scores and validators change their rules (for example how Lighthouse weights its scores, or the schema.org vocabulary for structured data). Aim for "passing", not a fixed score.
+- Hosting and service dashboards rename settings and change defaults. If the docs describe setup steps there, compare them with the dashboard.
+- Privacy and consent rules change. If the product has a privacy notice, compare it with what the product really stores and sends.
 
 ## Larger changes
 

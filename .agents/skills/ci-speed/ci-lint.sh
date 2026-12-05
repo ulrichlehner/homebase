@@ -1,5 +1,5 @@
 #!/bin/sh
-# CI hygiene (ci-speed skill, ADR 0045), for any language. Fails when a GitHub Actions workflow
+# CI hygiene (ci-speed skill, agent-playbook ADR 0045), for any language. Fails when a GitHub Actions workflow
 #  - runs on pull requests but does not cancel the run of an older push (no "cancel-in-progress"), or
 #  - has a job without "timeout-minutes" (a hung job then blocks a runner for 6 hours).
 # Jobs that call a reusable workflow ("uses:") cannot set a timeout and are skipped.

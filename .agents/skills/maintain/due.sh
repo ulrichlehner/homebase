@@ -1,9 +1,9 @@
 #!/bin/sh
-# Maintenance that is due (maintain skill, ADR 0044), for any language: open high or critical security alerts,
+# Maintenance that is due (maintain skill, agent-playbook ADR 0044), for any language: open high or critical security alerts,
 # `## Stack` lines in AGENTS.md whose end of life has passed or is less than 6 months away (endoflife.date),
 # and CI that got slower or is over its budget (ci-speed skill).
 # Prints one "- " line per item, or nothing. Offline, or without gh or a GitHub remote, it skips that part.
-# Each part runs only where its guide is adopted (ADR 0047): maintain for alerts and end of life, ci-speed for CI times.
+# Each part runs only where its guide is adopted (agent-playbook ADR 0047): maintain for alerts and end of life, ci-speed for CI times.
 #
 #   sh .agents/skills/maintain/due.sh           now
 #   sh .agents/skills/maintain/due.sh --daily   at most once a day (session start)

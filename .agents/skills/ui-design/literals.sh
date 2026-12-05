@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lists raw colour literals in UI code outside the token source files (ui-design skill, ADR 0043).
+# Lists raw colour literals in UI code outside the token source files (ui-design skill, agent-playbook ADR 0043).
 # Exits 1 if it finds any. A line that ends with a comment containing "token-ok" is allowed.
 #
 #   sh .agents/skills/ui-design/literals.sh TOKEN_FILE... [-- DIR...]

@@ -2,7 +2,7 @@
 # what the tests and tools of homebase need. Editors and ./agent build this same file.
 # Build context is the repository root ("context": ".." in devcontainer.json), so the dependency lists are
 # copied from lib/ and databot/ and not listed twice. The sources are not copied in: the workspace is mounted.
-FROM ghcr.io/ulrichlehner/agent-playbook/devcontainer:0.30.0
+FROM ghcr.io/ulrichlehner/agent-playbook/devcontainer:0.32.0
 
 USER root
 

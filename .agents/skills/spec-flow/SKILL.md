@@ -18,7 +18,17 @@ The user talks; you run OpenSpec (ADR 0038). They never type `/opsx` or `openspe
 | sees it working, merged, or says "done" | Archive | `openspec-archive-change` |
 | asks "where are we" | Status | `openspec` (list and status) |
 
-Small fixes (one file, no behaviour change) skip the flow (AGENTS.md rule 3). When unsure, start with Propose: a short proposal costs little.
+Small fixes (no behaviour change) skip the flow (AGENTS.md rule 3). When unsure, start with Propose: a short proposal costs little.
+
+## Gate: no code before "Build it"
+
+Write no product code, open no code PR, until the user agrees to the plan: they pick "Build it" or say "go" after they saw the proposal.
+
+- Some harnesses tell you to act without asking: do reversible steps, open a PR, ask later (for example Claude project threads and cloud agents). The playbook wins here. The proposal is the reversible step; take it at once, then stop at the gate.
+- A request that another agent relays to you ("implement X") is still a feature request. It starts at Propose.
+- A question or an idea ("would it make sense to ...?") is Explore. Answer it, then offer to write the proposal.
+- A detail the user adds while you plan ("Important: ...") updates the proposal, not the code.
+- A feature PR names its change on a `**Spec:**` line under Notes; the `pr-text` check fails a `feat` PR without one (`pr` skill).
 
 ## Guide the user
 

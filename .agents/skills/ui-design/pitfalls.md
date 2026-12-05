@@ -1,55 +1,55 @@
 # UI pitfalls
 
-Traps that shipped in real projects and passed review. Each has the symptom and the fix. Most are web-specific; the idea behind them usually holds on other platforms.
+Mistakes that are easy to make and easy to miss in review. Each one has the symptom and the fix. Most examples are for the web; the idea behind them usually holds on other platforms too.
 
 ## Accessibility and contrast
 
-- **One accent colour for everything.** A bright brand colour can pass 3:1 for borders and focus rings but fail 4.5:1 as text or under white text. Split it into tokens by role: non-text, text, and fill under text.
-- **Scanners never check hover and focus states.** Hover text at 3.8:1 passed every page scan. Keep state colours in tokens and check every token pair in every theme with a script.
-- **Translucent focus rings** fail 3:1 on light surfaces. Use a solid ring with a gap (an inner ring in the surface colour, an outer ring in the accent).
-- **Forced-colours mode** (Windows contrast themes) drops shadows and backgrounds. A focus ring drawn as a shadow after `outline: none` vanishes. Use `outline: 2px solid transparent` instead, and a forced-colours rule for custom switches and pressed states.
-- **Quiet icons still need 3:1** against their surface, also in the idle state.
-- **Scroll reveals hide content from the scanner.** Elements still at `opacity: 0` are skipped or reported half-faded. Scan with every reveal finished and transitions turned off, in every theme, at phone and desktop width.
-- **`aria-hidden` to silence a scanner** breaks screen readers. Fix the cause.
-- **A status live region inside a hidden box** is not reliably announced. Keep one always-present, visually hidden live region and write the text into it.
+- **One accent colour for everything.** A bright brand colour can pass 3:1 as a border or focus ring but fail 4.5:1 as text, or as a fill under white text. Split it into tokens by role: non-text, text, and fill under text.
+- **Page scanners do not check hover and focus states.** A hover colour that fails contrast passes every automated page scan. Keep state colours in tokens, and check every token pair in every theme with a script.
+- **Translucent focus rings** fail 3:1 on light surfaces. Use a solid ring with a gap: an inner ring in the surface colour, an outer ring in the accent.
+- **Forced-colours mode** (Windows high-contrast themes) removes shadows and backgrounds. A focus ring drawn as a shadow after `outline: none` disappears. Use `outline: 2px solid transparent` instead, and add a forced-colours rule for custom switches and pressed states.
+- **Quiet icons still need 3:1** against their surface, also when idle.
+- **Content that fades in on scroll hides from the scanner.** Elements that are still invisible (`opacity: 0`) are skipped or reported with wrong contrast. Scan with every animation finished and transitions turned off, in every theme, at phone and desktop width.
+- **`aria-hidden` to silence a scanner** hides the content from screen readers too. Fix the cause instead.
+- **A status message in a hidden container** is often not announced by screen readers. Keep one live region (`aria-live`) that is always in the page and visually hidden, and write the message into it.
 - **Language of parts.** Put the `lang` attribute on the foreign-language element only, not on a wrapper that also holds text in the page language.
-- **A scan of the home page only.** Each layout has its own bugs. Scan one page of every layout. Spend 10 minutes with a real screen reader too.
+- **Scanning only the home page.** Each page layout has its own bugs. Scan one page of every layout. Spend 10 minutes with a real screen reader too.
 
 ## Layout
 
-- **Horizontal scroll from content, not layout.** Inline code holding a URL forced a page to 463 px; a long word stretched a `1fr` grid column. Use `overflow-wrap: anywhere` on inline code and chips, `minmax(0, 1fr)` for text columns, and let wide tables and code scroll in their own box. `overflow-x: hidden` on the body hides the symptom and breaks sticky elements.
-- **Layout shift when web fonts swap in.** The fallback has other widths, so text rewraps. Declare metric-matched fallback faces (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`), one per weight range in use; measure them in the browser. Keep `font-display: swap`.
-- **Font swap on every dev-server reload** comes from the dev server's `no-cache` header, not from the site. Fix the header in dev; do not "fix" the site's CSS.
-- **A partial token set drifts.** Colours-only tokens grew to about 45 font sizes, 55 spacing values and a 900 px breakpoint in CSS against 901 px in script. Keep breakpoints in one source and check that CSS and script agree.
-- **Stylesheets outside the token pipeline** (a standalone docs or email stylesheet) miss token changes. List them in the design brief and update them when a primitive changes.
-- **Fixed large gaps around every figure** read as empty bands in long text and strand figures on a phone. Scale breaks with the text size.
-- **Whitespace removed by HTML minification** can join a word to the next inline element ("entrykey"). Read the rendered text, not only the layout.
+- **Horizontal scroll caused by content.** A long URL or word that cannot wrap makes the whole page wider than the screen; in a grid, a `1fr` column grows to fit it. Use `overflow-wrap: anywhere` on inline code and tags, `minmax(0, 1fr)` for text columns, and let wide tables and code blocks scroll in their own box. `overflow-x: hidden` on the body only hides the symptom, and it breaks sticky elements.
+- **Layout shift when web fonts load.** The fallback font has other letter widths, so text rewraps when the web font arrives. Declare fallback faces whose metrics match the web font (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`), one per weight range in use, and measure them in the browser. Keep `font-display: swap`.
+- **Fonts flash on every reload in development** when the dev server sends `Cache-Control: no-cache`. That is a dev-server setting, not a bug in the site. Fix the header in dev; do not change the site's CSS.
+- **A partial token set drifts.** With tokens for colour only, sizes and spacing get typed by hand, and soon there are dozens of slightly different values, and a breakpoint in CSS that is 1 px off the one in script. Keep breakpoints in one source, and check that CSS and script agree.
+- **Stylesheets outside the token pipeline** (for example a separate stylesheet for docs or email) miss token changes. List them in the design brief, and update them when a primitive changes.
+- **Large fixed gaps around every image or block** look like empty bands in long text and on a phone. Scale breaks with the text size.
+- **HTML minification can remove the space** between a word and the next inline element, so two words run together. Read the rendered text, not only the layout.
 
 ## Motion
 
-- **Content hidden forever when the script fails.** Hide only under a class that the head script sets, and drop it after a timeout.
-- **A filter on the parent of an animated element** recomputes the filter on every frame. Put the filter on the animated element itself.
-- **Animating `border-radius`, `clip-path` or a filter** on a photo repaints it every frame and stutters on phones. Animate opacity and transforms only; use `steps()` for a slow morph.
-- **Scroll effects driven by script lag behind the finger** (seen as jitter on iOS). Use scroll-driven animations where supported; keep the script as a fallback. Write `animation-timeline` as a longhand: a minifier can fold it into a shorthand that browsers reject.
-- **A title that writes itself letter by letter between lines that already settled** reads as a broken page. Let the split text lead its group, with what follows waiting until it has arrived, or reveal the group as a whole without the split.
-- **Per-index stagger delays in markup** also stagger items that arrive one at a time. Stagger each batch that enters together, in script, capped at a few steps.
-- **A load animation that jumps.** An animation started during parsing runs before the first paint and loses its start. Start it two animation frames after fonts are ready, with a timeout fallback.
-- **A photo that pops in halfway through its reveal.** Wait for the image to decode (capped) before its reveal; never hold text back for images.
-- **A fade on the largest element delays LCP.** Show what is in view at load at once, or animate only a transform on it.
-- **A zoom on an unframed photo reads as the picture growing.** Zoom only inside a clipping box.
-- **Reveal and hover fight** when both set `transform`. Use the separate `translate` and `scale` properties for one of them.
-- **A whole-page crossfade** shows two pages at once. Use a fade-through and keep the menu out of the snapshot.
-- **An effect on a captured element vanishes in a view-transition snapshot** (Safari leaves out the element's own opacity). Put the effect on a separate layer.
-- **A dimmed page cut straight to the new page** when the browser skipped the transition. The next page must bring its content in itself. Test with `skipTransition()`.
-- **A progress line that flashes full width** when a load just outlasts its delay. Freeze it and fade it out. Test with waits just over the delay.
-- **A duration token read in script is 1000 times too small**: a minifier writes `400ms` as `.4s`. Parse both units.
-- **Prerendering the next page** runs its scripts early: analytics count visits that never happened and entrances play unseen. Prefer prefetch plus click feedback.
-- **A page left dimmed after a cancelled navigation** (a download, a stopped load). Clear the feedback on page show and after a timeout; give links to files no feedback.
+- **Content stays hidden when the animation script fails.** Hide content for an entrance animation only under a class that a small script in the page head sets, and remove that class after a timeout.
+- **A filter on the parent of an animated element** is recomputed on every frame. Put the filter on the animated element itself.
+- **Animating `border-radius`, `clip-path` or a filter on a photo** repaints it every frame and stutters on phones. Animate `opacity` and `transform` only; for a slow shape change, use `steps()`.
+- **Scroll effects driven by script lag behind the finger**, which shows as jitter on phones. Use CSS scroll-driven animations where the browser supports them, with the script as a fallback. Write `animation-timeline` as a longhand property: a minifier can fold it into the `animation` shorthand, which browsers then reject.
+- **A heading that types itself out letter by letter after the text around it has already appeared** looks broken. Animate the heading first and let the rest of the group wait, or reveal the whole group at once.
+- **Fixed animation delays per item in the markup** (item 1 waits 0 ms, item 2 waits 100 ms ...) also delay items that appear later one at a time, for example on scroll. Compute the delays in script, only for the items that appear together, and cap them at a few steps.
+- **A page-load animation that jumps.** An animation started while the page is still loading runs before the first paint, so its start is lost. Start it two animation frames after the fonts are ready, with a timeout fallback.
+- **A photo that pops in halfway through its fade-in.** Wait until the image is decoded (with a time limit) before you start its animation. Never hold text back to wait for images.
+- **A fade-in on the largest element in view** delays Largest Contentful Paint (a Core Web Vitals score). Show what is in view at load at once, or animate only its `transform`.
+- **A zoom on a photo without a frame** looks like the picture grows. Zoom only inside a box that clips it.
+- **An entrance animation and a hover effect that both set `transform`** cancel each other. Use the separate `translate` and `scale` properties for one of them.
+- **A page transition that crossfades** shows the old and new page at the same time. Fade the old page out first, then the new one in, and keep the menu out of the transition.
+- **An effect on an element disappears during a view transition**, because the browser takes a snapshot of the element without it (Safari leaves out the element's own opacity). Put the effect on a separate layer.
+- **The page stays dimmed when the browser skips a transition.** If a click dims the current page as feedback, the next page must bring its own content in, also when the browser skips the transition. Test with `skipTransition()`.
+- **A loading bar that jumps to full width** when a load ends just after the bar appeared. Stop it where it is and fade it out. Test with waits just over the bar's delay.
+- **A duration read from CSS in script is 1000 times too small**, because a minifier writes `400ms` as `.4s`. Parse both units.
+- **Prerendering the next page** runs its scripts early: analytics count visits that never happened, and animations play where nobody sees them. Prefer prefetching it, plus instant feedback on the click.
+- **The page stays dimmed after a navigation that did not happen** (a file download, a stopped load). Remove the feedback when the page is shown again and after a timeout. Give links to files no such feedback.
 
 ## Checking
 
-- **Computed styles can be right while the page is wrong** (specificity, CSS order after bundling, wrapper elements). Take screenshots.
-- **A browser pane that is hidden runs no frames.** Verify long pages with fresh loads and instant scrolling, or use headless Playwright.
-- **Headless screenshots from a container never finish** when the content security policy upgrades requests to https on the host alias. Bypass the CSP in the test browser context.
-- **The editor shows what the page shows.** If users edit content in an admin or CMS, every media block previews as itself and every entry opens. Open the touched entries after a schema change.
-- **Social previews**: messengers crop the title from the right, so put the brand first; give the share image absolute URL, width, height and alt. Preview builds must not advertise the production URL as canonical; mark them `noindex`.
+- **Computed styles can be right while the page looks wrong** (selector specificity, CSS order after bundling, wrapper elements). Take screenshots.
+- **A browser tab or pane that is not visible runs no animation frames**, so animations seem stuck. Check long pages with fresh loads and instant scrolling, or use a headless browser such as Playwright.
+- **Headless screenshots from a container never finish** when the page's Content Security Policy forces `https` and the dev server only speaks `http`. Turn off the CSP in the test browser (Playwright: `bypassCSP`).
+- **The content editor must show what the page shows.** If users edit content in a CMS or admin tool, every block previews as it looks on the page, and every entry opens. Open the changed entries after a change to the content schema.
+- **Link previews in messengers and social media** cut long titles from the right, so put the brand first. Give the share image an absolute URL, width, height and alt text. Preview and staging builds must not name the production URL as canonical, and should be marked `noindex`.

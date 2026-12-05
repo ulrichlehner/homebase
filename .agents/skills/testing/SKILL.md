@@ -5,7 +5,7 @@ description: Optional guide. Write and run a project's tests - unit, integration
 
 # Testing
 
-Tests prove behaviour. Agents write them with the change, not after it (ADR 0041). Use the standard tools of the stack; do not build your own.
+Tests prove behaviour. Agents write them with the change, not after it ([playbook ADR 0041](https://github.com/ulrichlehner/agent-playbook/blob/main/docs/adr/0041-testing-standard.md)). Use the standard tools of the stack; do not build your own.
 
 ## Levels
 
