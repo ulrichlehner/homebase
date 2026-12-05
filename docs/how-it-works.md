@@ -18,6 +18,7 @@ Everything lives in one data folder, `DATA_DIR` in `.env`. The default is `./dat
 | **`<meterId>_readings.csv`** | Every measured quarter hour: local and UTC start, kWh, kW, substitute flag. |
 | **`<meterId>_reconstructed_6h.csv`** | 6-hour values reconstructed from old chart PNGs (optional). |
 | **`<meterId>_reconstructed_15min.csv`** | The 6-hour values split into quarter hours by a typical profile. |
+| **`<meterId>_daily.csv`** | The portal's daily values of days without all quarter hours (the Home Assistant app only); an empty value: the portal had none. |
 | **`<meterId>_all.csv`** | Both combined into one timeline with `source`, `method` and `note`. |
 | **`<meterId>_fused_1h.csv`** | One row per hour from the best source. |
 | **`csv/`** | The raw portal exports, exactly as downloaded. |

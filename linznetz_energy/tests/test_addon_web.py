@@ -509,11 +509,15 @@ def test_the_guide_opens_the_setup_until_it_is_skipped():
 def test_the_overview_lists_what_needs_a_look():
     page = W.render_page({**DONE, 'portal': {'ok': None, 'login_failed': '2026-10-14T12:00:00+00:00'},
                           'statistics': {'consumption': {**DONE['statistics']['consumption'],
-                                                         'gaps': [{'from': 'a', 'to': 'b', 'hours': 3}]}},
+                                                         'gaps': [{'from': 'a', 'to': 'b', 'hours': 3}],
+                                                         'daily_days': ['2026-03-10', '2026-03-11']}},
                           'costs': {**DONE['costs'], 'unpriced': ['2023-03', '2023-04']}})
     card = section(page, 'overview').split('id="attention"')[1].split('</ul>')[0]
     assert 'Das Portal lehnt die Anmeldung ab.' in card and '1 Lücke(n) in der Verbrauchsstatistik.' in card
     assert '2 Monat(e) ohne Energiepreis.' in card and '<a href="#price-upload">' in card
+    assert '2 Tag(e) nur aus Tageswerten' in card
+    statistics = section(page, 'data').split('id="statistics"')[1]
+    assert 'Tageswerte' in statistics and '10.03.2026, 11.03.2026' in statistics
     assert 'id="attention"' not in W.render_page(DONE)                              # nothing to look at: no card
 
 

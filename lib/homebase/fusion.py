@@ -8,6 +8,8 @@ Sources, best first, per UTC hour:
   portal_substitute   all 4 quarter hours present, but some are Ersatzwerte (estimates)
   reconstructed       the profile split of the old chart blocks (disaggregate.py)
   portal_partial      some quarter hours missing, the rest measured or substituted
+  portal_daily        no quarter hours at all: the portal's daily value spread over the hours
+                      no other source covers (homebase.daily), until the quarter hours arrive
 
 The live counter is the primary source: the portal verifies it and fills its gaps (missing
 or misread hours, and everything before live readings exist). A live hour whose complete
@@ -48,6 +50,8 @@ from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo
 
+from . import daily as daily_values
+
 logger = logging.getLogger(__name__)
 
 UTC = ZoneInfo('UTC')
@@ -70,7 +74,7 @@ DEFAULT_HOUR_TOLERANCE = 0.02               # live vs portal per hour, share of 
 DEFAULT_HOUR_TOLERANCE_WH = 20              # ... but at least this much (live and portal agree to ~1 Wh)
 MISSING_HOURS_PER_DAY = 4                   # a day is still compared with up to this many hours missing
 
-SOURCES = ('live', 'portal', 'portal_substitute', 'reconstructed', 'portal_partial')
+SOURCES = ('live', 'portal', 'portal_substitute', 'reconstructed', 'portal_partial', 'portal_daily')
 OUTPUT_HEADER = ['start_local', 'start_utc', 'kwh', 'source', 'sum_kwh', 'portal_kwh', 'flag']
 
 
@@ -312,7 +316,8 @@ class Hour:
     sum_wh: int
     portal_wh: Optional[int] = None   # the complete portal value of the hour, if there is one
     flag: str = ''                    # 'deviation': live and portal differ beyond the tolerance;
-                                      # 'estimated': a live estimate the portal has not confirmed yet
+                                      # 'estimated': a live estimate the portal has not confirmed yet;
+                                      # 'daily': spread from a daily value, quarter hours still missing
 
 
 def deviates(live_wh: int, portal_wh: int, tolerance: float = DEFAULT_HOUR_TOLERANCE,
@@ -341,14 +346,16 @@ def reconstructed_hours(quarters: dict) -> dict:
     return {h: v for h, (v, n) in acc.items() if n == 4}
 
 
-def fuse(portal: dict, live: dict, reconstructed: dict, estimated: frozenset = frozenset()) -> list:
+def fuse(portal: dict, live: dict, reconstructed: dict, estimated: frozenset = frozenset(),
+         daily: Optional[dict] = None, zone: Optional[ZoneInfo] = None) -> list:
     """The fused hourly series, see the module docstring for the priorities. `estimated` are live
     hours interpolated across a reception gap: the portal's complete value replaces them once it
-    is there, until then they are flagged 'estimated' (an expected state, not a deviation)."""
+    is there, until then they are flagged 'estimated' (an expected state, not a deviation).
+    `daily` ({local date: (kWh, substitute)} in `zone`) fills the hours no other source covers
+    from the portal's daily values (homebase.daily.fill), flagged 'daily'."""
     ph = portal_hours(portal)
     rh = reconstructed_hours(reconstructed)
-    out = []
-    total = 0
+    picked = {}
     for h in sorted(set(ph) | set(live) | set(rh)):
         p = ph.get(h)
         complete = p[0] if p and p[1] == 4 else None
@@ -370,6 +377,15 @@ def fuse(portal: dict, live: dict, reconstructed: dict, estimated: frozenset = f
             value, source = rh[h], 'reconstructed'
         else:
             value, source = p[0], 'portal_partial'
+        picked[h] = (value, source, complete, flag)
+    if daily and zone is not None:
+        reconstructed_days = {q.astimezone(zone).date() for q in reconstructed}
+        for h, value in daily_values.fill(picked, daily, reconstructed_days, zone).items():
+            picked[h] = (value, 'portal_daily', None, 'daily')
+    out = []
+    total = 0
+    for h in sorted(picked):
+        value, source, complete, flag = picked[h]
         total += value
         out.append(Hour(h, value, source, total, complete, flag))
     return out

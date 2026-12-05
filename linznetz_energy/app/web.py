@@ -328,6 +328,14 @@ def _fmt_time(value: Optional[str], lang: str) -> str:
         return html.escape(value)
 
 
+def _fmt_date(value: str) -> str:
+    """An ISO date as DD.MM.YYYY."""
+    try:
+        return datetime.fromisoformat(value).strftime('%d.%m.%Y')
+    except ValueError:
+        return value
+
+
 def _rows(pairs: list) -> str:
     return ''.join(f'<tr><th>{html.escape(k)}</th><td>{v}</td></tr>' for k, v in pairs)
 
@@ -825,6 +833,8 @@ def attention(status: dict) -> list:
     stat = (status.get('statistics') or {}).get('consumption') or {}
     if stat.get('gaps'):
         out.append(('warn', 'page.attn_gaps', {'count': len(stat['gaps'])}, 'statistics'))
+    if stat.get('daily_days'):
+        out.append(('warn', 'page.attn_daily', {'count': len(stat['daily_days'])}, 'statistics'))
     check = status.get('live_check') or {}
     if check.get('bad_days'):
         out.append(('warn', 'page.attn_deviation', {'count': len(check['bad_days'])}, 'ranges'))
@@ -922,6 +932,12 @@ def render_page(status: dict, message=None) -> str:
         more = f'<li class="muted">{html.escape(t(lang, "page.gaps_more", count=len(gaps) - 5))}</li>' if len(gaps) > 5 else ''
         return (f'<span class="pill warn">{len(gaps)}</span><ul class="gaps">{shown}{more}</ul>'
                 f'<span class="muted">{html.escape(t(lang, "page.gaps_hint"))}</span>')
+
+    def daily_row(key: str) -> str:
+        days = (stats.get(key) or {}).get('daily_days') or []
+        shown = ', '.join(_fmt_date(d) for d in days)
+        return (f'<span class="pill warn">{len(days)}</span> {html.escape(shown)}<br>'
+                f'<span class="muted">{html.escape(t(lang, "page.daily_hint"))}</span>')
 
     def range_row(d: Optional[dict]) -> str:
         if not d:
@@ -1154,6 +1170,8 @@ def render_page(status: dict, message=None) -> str:
     stat_rows = [(t(lang, 'page.stat_consumption'), stat_row('consumption'))]
     if stats.get('consumption'):
         stat_rows.append((t(lang, 'page.gaps'), gaps_row('consumption')))
+        if stats['consumption'].get('daily_days'):
+            stat_rows.append((t(lang, 'page.daily'), daily_row('consumption')))
     maintenance = (f'<div class="card" id="status"><h2>{t(lang, "page.status")}</h2><table>{_rows(status_rows)}</table></div>'
                    f'<div class="card" id="ranges"><h2>{t(lang, "page.data")}</h2><table>{_rows(data_rows)}</table></div>'
                    f'<div class="card" id="statistics"><h2>{t(lang, "page.statistics")}</h2><table>{_rows(stat_rows)}</table></div>'

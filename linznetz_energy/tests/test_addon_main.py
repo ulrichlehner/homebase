@@ -1113,3 +1113,24 @@ def test_an_unchanged_fee_starts_no_new_period(tmp_path):
     fees = [c for c in prices.costs.read_archive(tmp_path / prices.ARCHIVE) if c.unit == 'EUR/month']
     assert sorted((c.name, c.valid_from) for c in fees) == [('Grundpauschale', date(2026, 10, 1)),
                                                           ('Online-Bonus', date(2026, 10, 1))]
+
+
+def test_days_from_daily_values_are_marked_and_replaced_by_quarter_hours(tmp_path, monkeypatch):
+    from homebase import daily
+    write_readings(tmp_path, hours=24)                         # 1.10. complete, 2.10. without quarter hours
+    daily.write_daily(daily.daily_path(tmp_path, METER), {datetime(2026, 10, 2).date(): (4.8, False)})
+    monkeypatch.setattr(addon, 'fetch_portal', lambda *a: None)
+    hass = FakeHass()
+    addon.run_once(hass, options(), tmp_path, 'Europe/Vienna', NOW)
+    stat = addon.web.read_status(tmp_path)['statistics']['consumption']
+    assert stat['daily_days'] == ['2026-10-02'] and stat['sources'] == {'portal': 24, 'portal_daily': 24}
+    assert stat['gaps'] == [] and hass.imports[0][1][-1]['sum'] == pytest.approx(14.4)
+    created = [s for s in hass.services if s[2].get('notification_id') == addon.DAILY_NOTIFICATION]
+    assert created[-1][1] == 'create' and '02.10.2026' in created[-1][2]['message']
+    # the quarter hours arrive: they replace the daily value, the notification goes away
+    write_readings(tmp_path, hours=48, kwh='0.200')
+    addon.run_once(hass, options(), tmp_path, 'Europe/Vienna', NOW + timedelta(hours=1))
+    stat = addon.web.read_status(tmp_path)['statistics']['consumption']
+    assert stat['daily_days'] == [] and stat['sources'] == {'portal': 48}
+    assert hass.imports[-1][1][-1]['sum'] == pytest.approx(38.4)
+    assert ('persistent_notification', 'dismiss', {'notification_id': addon.DAILY_NOTIFICATION}) in hass.services
