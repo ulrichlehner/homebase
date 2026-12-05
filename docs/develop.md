@@ -33,11 +33,11 @@ EXPORT_DIR=data/databot LOGLEVEL=DEBUG .venv/bin/python databot/render.py
 
 ## Dev container
 
-Open the repository in VS Code and run "Dev Containers: Reopen in Container". You get:
+Open the repository in VS Code and run "Dev Containers: Reopen in Container", or run `./agent`. Both use the same container, built on the agent playbook image. You get:
 
 - Python 3.15 with all dependencies, and `pytest` in the Testing view.
 - tesseract and shellcheck.
-- git, GitHub and Claude Code logins that survive rebuilds.
+- git, GitHub and Claude Code, with logins that survive rebuilds.
 - The host's Docker, so `./homebase …` and the tasks in `.vscode/tasks.json` work unchanged.
 
 Use an absolute `DATA_DIR` in `.env` there. A `~` would expand to the container's home.
