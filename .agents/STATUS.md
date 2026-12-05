@@ -7,7 +7,7 @@ Updated: 2026-12-05 23:00
 
 ## Needs you
 
-- Review and merge the daily-values fallback PR, then the release PR.
+- Merge the release PR of the daily-values fallback.
 - Review and merge the dev container PR (playbook 0.30.0).
 - Pick which upgrades to do now: Dependabot lists open high or critical alerts, many for files that no longer exist (`databot/Pipfile.lock`, `databot/package-lock.json`).
 - Choose the remaining optional guides: ui-design, dev-tooling (`./agent guides`).
@@ -17,7 +17,7 @@ Updated: 2026-12-05 23:00
 
 | Workstream | State | Next step | Blocker |
 | --- | --- | --- | --- |
-| fill-gaps-with-daily-values | review | merge the PR, then the release PR; archive the OpenSpec change | none |
+| fill-gaps-with-daily-values | done | merge the release PR | none |
 | devcontainer-on-playbook-image | review | merge the PR | none |
 
 ## FYI
