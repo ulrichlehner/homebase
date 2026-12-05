@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/ulrichlehner/homebase/compare/v1.13.0...v1.13.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* the app stops cleanly instead of being killed on stop or update ([#116](https://github.com/ulrichlehner/homebase/issues/116)) ([56dbd26](https://github.com/ulrichlehner/homebase/commit/56dbd261dbfc0a69a5500916ec2136d816e90570))
+
 ## [1.13.0](https://github.com/ulrichlehner/homebase/compare/v1.12.6...v1.13.0) (2026-12-05)
 
 
