@@ -23,7 +23,7 @@ def test_an_hour_counts_kwh_prices_fixed_shares_and_vat():
     eur, priced = costs.cost_of_hour(at(2025, 1, 15, 12), 2.0, comps)
     assert priced and eur == pytest.approx((0.20 + 0.01 + 0.01) * 1.2 - 0.10)
     fixed_only, priced = costs.cost_of_hour(at(2025, 1, 15, 12), None, comps)
-    assert not priced and fixed_only == pytest.approx(0.02 * 1.2)
+    assert priced and fixed_only == pytest.approx(0.02 * 1.2)        # no value: fixed shares only, still priced
 
 
 def test_validity_is_by_local_date():
@@ -48,6 +48,15 @@ def test_cost_hours_start_at_the_first_energy_price_and_report_unpriced_months()
     assert result[0][0] == at(2025, 2, 1)
     assert costs.unpriced_months(result) == ['2025-03']
     assert costs.cost_hours(hours, []) == []                                 # no energy price at all: nothing
+
+
+def test_an_hour_without_a_value_is_not_reported_as_unpriced():
+    energy = costs.month_component('energy', 'Energiepreis', date(2025, 2, 1), 10.0, 0.0, 'test')
+    hours = [(at(2025, 2, 1), 1000), (at(2025, 2, 1, 5), 1000)]               # four hours missing between
+    result = costs.cost_hours(hours, [energy])
+    assert len(result) == 6 and all(priced for *_, priced in result)
+    assert costs.unpriced_months(result) == []
+    assert costs.cost_of_hour(at(2025, 2, 1, 2), None, [energy]) == (0.0, True)
 
 
 def test_archive_round_trip_merge_and_contract_end(tmp_path):
