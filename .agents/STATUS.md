@@ -7,7 +7,7 @@ Updated: 2026-12-05 23:00
 
 ## Needs you
 
-- Review and merge the dev container PR (playbook 0.30.0).
+- Review and merge the playbook 0.32.0 update PR.
 - Pick which upgrades to do now: Dependabot lists open high or critical alerts, many for files that no longer exist (`databot/Pipfile.lock`, `databot/package-lock.json`).
 - Choose the remaining optional guides: ui-design, dev-tooling (`./agent guides`).
 - Move `docs/energy-fusion-plan.md` into an OpenSpec spec, or keep it as a doc.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# CI times (ci-speed skill, ADR 0045), for any language: reads GitHub Actions run times, not build files.
+# CI times (ci-speed skill, agent-playbook ADR 0045), for any language: reads GitHub Actions run times, not build files.
 # Compares the median wall time of the newest 10 successful runs of each workflow and event with the 30 before.
 # Prints one "- " line per workflow that got slower (50 % and 1 min or more) or is over the budget, or nothing.
 # The budget is 10 min, or the number in a "CI budget: <n> min" line of AGENTS.md.
