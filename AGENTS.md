@@ -43,7 +43,7 @@ Run with `./homebase test` (Docker) or `python3 -m pytest -q` (local Python or t
 
 ## Stack
 
-- python 3.12: `databot/Dockerfile`, `linznetz_energy/Dockerfile`, `linznetz_energy/assets/Dockerfile`, `.devcontainer/Dockerfile`, `.github/workflows/tests.yml`; minimum 3.11 in `lib/pyproject.toml`
+- python 3.15: `databot/Dockerfile`, `linznetz_energy/Dockerfile`, `linznetz_energy/assets/Dockerfile`, `.devcontainer/Dockerfile`, `.github/workflows/tests.yml`; minimum 3.11 in `lib/pyproject.toml`
 - home-assistant: the app runs on Home Assistant OS (`linznetz_energy/config.yaml`)
 - wmbusmeters: `smartmeter/` (installed by `smartmeter/wmbus-test.sh` for local tests)
 
