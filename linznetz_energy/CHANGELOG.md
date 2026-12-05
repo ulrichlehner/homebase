@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.12.6](https://github.com/ulrichlehner/homebase/compare/v1.12.5...v1.12.6) (2026-12-05)
+
+
+### Bug Fixes
+
+* build the icon renderer and run CI on Python 3.15 ([#104](https://github.com/ulrichlehner/homebase/issues/104)) ([8dae265](https://github.com/ulrichlehner/homebase/commit/8dae2652eb043bac4653f4e75b68cb5e6b360a86))
+* **deps:** Update requests requirement from &lt;3,&gt;=2.31 to &gt;=2.34.2,&lt;3 in /lib ([#109](https://github.com/ulrichlehner/homebase/issues/109)) ([a4b8e64](https://github.com/ulrichlehner/homebase/commit/a4b8e646856457b2b3cbe37b9e43f033ca0fdb9d))
+* **deps:** Update websocket-client requirement from &lt;2,&gt;=1.7 to &gt;=1.9.2,&lt;2 in /lib ([#107](https://github.com/ulrichlehner/homebase/issues/107)) ([26a0199](https://github.com/ulrichlehner/homebase/commit/26a0199cb5247720d724c797f79f1482bc0c0dce))
+
 ## [1.12.5](https://github.com/ulrichlehner/homebase/compare/v1.12.4...v1.12.5) (2026-12-05)
 
 
