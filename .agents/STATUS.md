@@ -7,9 +7,7 @@ Updated: 2026-12-05 20:00
 
 ## Needs you
 
-- Review and merge the guides PR (testing, maintain, ci-speed).
-- Decide: move the Python dev container onto the playbook image, so `./agent` works here (until then `./agent` cannot build its sandbox in this repo).
-- Apply the GitHub settings: in a terminal, run `sh .agents/skills/github-setup/setup.sh` (squash merge, ruleset with required checks, security features).
+- Review and merge the dev container PR (playbook 0.30.0).
 - Pick which upgrades to do now: Dependabot lists open high or critical alerts, many for files that no longer exist (`databot/Pipfile.lock`, `databot/package-lock.json`).
 - Choose the remaining optional guides: ui-design, dev-tooling (`./agent guides`).
 - Move `docs/energy-fusion-plan.md` into an OpenSpec spec, or keep it as a doc.
@@ -18,7 +16,7 @@ Updated: 2026-12-05 20:00
 
 | Workstream | State | Next step | Blocker |
 | --- | --- | --- | --- |
-| adopt-guides | review | merge the guides PR | none |
+| devcontainer-on-playbook-image | review | merge the PR | none |
 
 ## FYI
 

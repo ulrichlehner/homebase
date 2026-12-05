@@ -30,11 +30,11 @@ Home energy monitoring for a LINZ NETZ smart meter: portal readings as CSV, char
 | Home Assistant app | `linznetz_energy/`, tests in `linznetz_energy/tests/` |
 | wM-Bus driver | `smartmeter/` |
 | Docs | `README.md`, `docs/`, `linznetz_energy/DOCS.md` |
-| Project dev container (Python) | `.devcontainer/` (not yet on the playbook image, see `.agents/STATUS.md`) |
+| Dev container (playbook image + Python, host Docker) | `.devcontainer/` |
 
 ## Tests
 
-Run with `./homebase test` (Docker) or `python3 -m pytest -q` (local Python or the project dev container). `./agent` cannot run them yet: see `.agents/STATUS.md`.
+Run in the dev container: `./agent sh -c 'python -m pytest -q'`. Without it: `./homebase test` (Docker).
 
 - Unit: `python3 -m pytest -q` (`lib/tests`, `databot/tests`, `linznetz_energy/tests`)
 - Integration: `smartmeter/tests/run.sh` (real wmbusmeters against recorded telegrams; not in CI)
