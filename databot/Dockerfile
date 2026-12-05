@@ -1,6 +1,6 @@
 # Image of the command line tools, built by ./homebase from the repository root:
 #   docker build -f databot/Dockerfile .
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends tzdata tesseract-ocr \
