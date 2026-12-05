@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/ulrichlehner/homebase/compare/v1.12.6...v1.13.0) (2026-12-05)
+
+
+### Features
+
+* fill days without quarter hours from the portal's daily values ([#111](https://github.com/ulrichlehner/homebase/issues/111)) ([6203b8a](https://github.com/ulrichlehner/homebase/commit/6203b8a2806e3ce199916885db3154076c2a1ce8))
+
 ## [1.12.6](https://github.com/ulrichlehner/homebase/compare/v1.12.5...v1.12.6) (2026-12-05)
 
 
