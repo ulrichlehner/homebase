@@ -2,7 +2,7 @@
 # tests and tools need, so `pytest` runs directly in the terminal. The sources are
 # not copied in, the workspace is bind-mounted. The ./homebase wrapper still builds
 # its own runtime image from databot/Dockerfile.
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 # - tesseract-ocr: chart OCR (reconstruct), as in databot/Dockerfile
 # - libdigest-sha-perl: `shasum`, which ./homebase uses to hash the sources

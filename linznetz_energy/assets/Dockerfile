@@ -1,5 +1,5 @@
 # Renderer for the add-on images (render.py): cairo for SVG, DejaVu for the logo text.
-FROM python:3.12-slim
+FROM python:3.15-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libcairo2 fonts-dejavu-core fontconfig \
     && rm -rf /var/lib/apt/lists/*
