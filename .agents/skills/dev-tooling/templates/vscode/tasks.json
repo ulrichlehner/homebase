@@ -1,0 +1,9 @@
+{
+  // Commands of this project. Keep the same labels in .zed/tasks.json (editor-check.sh compares them).
+  // Each task calls one script; add build, test and run tasks for your stack.
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Secret scan", "type": "shell", "command": "sh .agents/scripts/secret-scan.sh", "problemMatcher": [] },
+    { "label": "Docs check", "type": "shell", "command": "sh .agents/scripts/docs-check.sh", "problemMatcher": [] }
+  ]
+}

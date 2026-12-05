@@ -1,0 +1,6 @@
+{
+  // Run and debug configs (F5). Keep the same names in .zed/debug.json (editor-check.sh compares them).
+  // Add one per app or server, for example "Dev server" and "Tests (debug)".
+  "version": "0.2.0",
+  "configurations": []
+}

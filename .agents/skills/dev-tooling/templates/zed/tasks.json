@@ -1,0 +1,5 @@
+// Commands of this project. Keep the same labels in .vscode/tasks.json (editor-check.sh compares them).
+[
+  { "label": "Secret scan", "command": "sh .agents/scripts/secret-scan.sh" },
+  { "label": "Docs check", "command": "sh .agents/scripts/docs-check.sh" }
+]

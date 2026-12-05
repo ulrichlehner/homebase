@@ -1,0 +1,8 @@
+#!/bin/sh
+# agent-user UID GID: give the "node" user the host user's ids, so files in the bind mount keep their owner.
+set -eu
+uid="${1:-1000}"; gid="${2:-1000}"
+if [ "$(id -u node)" != "$uid" ] || [ "$(id -g node)" != "$gid" ]; then
+  groupmod -o -g "$gid" node && usermod -o -u "$uid" -g "$gid" node
+fi
+mkdir -p /work && chown "$uid:$gid" /work /home/node

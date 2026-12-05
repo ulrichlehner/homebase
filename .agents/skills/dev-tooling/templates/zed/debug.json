@@ -1,0 +1,3 @@
+// Run and debug configs (F4). Keep the same labels as the names in .vscode/launch.json.
+// While this list is empty, Zed falls back to .vscode/launch.json; keep at least one real Zed config once you add one.
+[]

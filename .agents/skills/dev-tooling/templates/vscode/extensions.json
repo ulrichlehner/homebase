@@ -1,0 +1,4 @@
+{
+  // Only the Dev Containers extension on the host. Everything else installs in the container (devcontainer.json).
+  "recommendations": ["ms-vscode-remote.remote-containers"]
+}
