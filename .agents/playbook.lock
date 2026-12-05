@@ -1,5 +1,6 @@
 version 0.29.2
 harness claude
+migrated 0001
 d8ac4bcba6aeea84b135a0ab43c6a594da21c1a5c06163415e026f67088c4e5d .agents/guides.md
 4b1acbeaf8bc72930cb99144a18fc2a256f8ea48a0aec22dde31b7fb8a00294e .agents/migrations/0001-simple-docs.md
 60c9c0c5cd6c2f69391014351655221c5ec69b1410c58060c12307e7a689ac8a .agents/migrations/0002-no-roles-or-budget.md
