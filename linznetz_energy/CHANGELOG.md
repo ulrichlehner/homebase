@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.4](https://github.com/ulrichlehner/homebase/compare/v1.12.3...v1.12.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* hours without a consumption value no longer flag a priced month as without energy price ([#91](https://github.com/ulrichlehner/homebase/issues/91)) ([f721cff](https://github.com/ulrichlehner/homebase/commit/f721cff0ac00952d6f491c10d04892a4a6965e3e))
+
 ## [1.12.3](https://github.com/ulrichlehner/homebase/compare/v1.12.2...v1.12.3) (2026-12-04)
 
 
