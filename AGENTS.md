@@ -32,6 +32,21 @@ Home energy monitoring for a LINZ NETZ smart meter: portal readings as CSV, char
 | Docs | `README.md`, `docs/`, `linznetz_energy/DOCS.md` |
 | Project dev container (Python) | `.devcontainer/` (not yet on the playbook image, see `.agents/STATUS.md`) |
 
+## Tests
+
+Run with `./homebase test` (Docker) or `python3 -m pytest -q` (local Python or the project dev container). `./agent` cannot run them yet: see `.agents/STATUS.md`.
+
+- Unit: `python3 -m pytest -q` (`lib/tests`, `databot/tests`, `linznetz_energy/tests`)
+- Integration: `smartmeter/tests/run.sh` (real wmbusmeters against recorded telegrams; not in CI)
+- End-to-end: none - the app is checked by hand in the "HA app test" dev container (`docs/develop.md`)
+- All: `./homebase test` (as CI)
+
+## Stack
+
+- python 3.12: `databot/Dockerfile`, `linznetz_energy/Dockerfile`, `linznetz_energy/assets/Dockerfile`, `.devcontainer/Dockerfile`, `.github/workflows/tests.yml`; minimum 3.11 in `lib/pyproject.toml`
+- home-assistant: the app runs on Home Assistant OS (`linznetz_energy/config.yaml`)
+- wmbusmeters: `smartmeter/` (installed by `smartmeter/wmbus-test.sh` for local tests)
+
 <!-- agent-playbook:start (managed by agent-playbook; edit outside this block) -->
 ## Agent playbook
 
