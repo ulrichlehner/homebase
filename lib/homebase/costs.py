@@ -91,7 +91,8 @@ def effective(components: Iterable[Component], day: date) -> list:
 
 def cost_of_hour(start: datetime, kwh: Optional[float], components: Iterable[Component],
                  zone: ZoneInfo = ZONE, resolved: bool = False) -> tuple:
-    """(EUR gross of the hour starting at `start` (UTC), True if an energy price covers it).
+    """(EUR gross of the hour starting at `start` (UTC), True if an energy price covers it,
+    whether or not the hour has a consumption value).
     `kwh` None: only the fixed components count. `resolved`: `components` already holds only
     the ones that count that day (see effective)."""
     local = start.astimezone(zone)
@@ -99,11 +100,13 @@ def cost_of_hour(start: datetime, kwh: Optional[float], components: Iterable[Com
     total, priced = 0.0, False
     for c in (components if resolved else effective(components, day)):
         if c.unit == 'ct/kWh':
-            if kwh is None or not c.in_window(local):
+            if not c.in_window(local):
+                continue
+            if c.kind == 'energy':
+                priced = True             # a price covers the hour, also one without a consumption value
+            if kwh is None:
                 continue
             net = kwh * c.value / 100
-            if c.kind == 'energy':
-                priced = True
         else:
             net = hourly_share(c.unit, c.value, local)
         total += net * (1 + c.vat)
