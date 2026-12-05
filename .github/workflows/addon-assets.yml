@@ -15,9 +15,14 @@ on:
       - 'linznetz_energy/*.png'
   workflow_dispatch:
 
+concurrency:
+  group: addon-assets-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
