@@ -14,8 +14,9 @@ Every hour at a quarter past (`RUN_MINUTE`; the recorder has compiled the hour b
   3. rebuild the hourly statistics from the CSV files and import them completely (HA
      overwrites hours that already exist):
        linznetz_energy:<site>_grid_consumption   the best source per hour (live meter counter,
-                                                 portal, reconstructed history), the one for
-                                                 the Energy dashboard
+                                                 portal, reconstructed history, and the portal's
+                                                 daily values while a day has no quarter hours),
+                                                 the one for the Energy dashboard
      The add-on compares the live counter and the portal itself (page, status entities, notification); the
      portal-only statistic of versions before 1.0.0 is deleted once.
 
@@ -42,13 +43,13 @@ import shutil
 import sys
 import threading
 import unicodedata
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo
 
-from homebase import costs, disaggregate, fusion, readings, livearchive
+from homebase import costs, daily, disaggregate, fusion, readings, livearchive
 from homebase.hass import HomeAssistant, HomeAssistantError
 from homebase.portal import LinzNetzError, LoginError
 
@@ -78,6 +79,7 @@ SECRET_NOTIFICATION = 'linznetz_energy_secret'
 GRID_NOTIFICATION = 'linznetz_energy_grid_prices'
 DEVIATION_NOTIFICATION = 'linznetz_energy_deviation'
 UNCHECKED_NOTIFICATION = 'linznetz_energy_unchecked'
+DAILY_NOTIFICATION = 'linznetz_energy_daily'
 UNCHECKED_DAYS = 3             # days in a row the portal only estimated, before the notification
 PRICES_NOTIFICATION = 'linznetz_energy_price_sensors'
 LIVE_HISTORY_DAYS = 10            # how far back the first read of the live counter goes (HA's default purge_keep_days)
@@ -299,8 +301,10 @@ def next_wake(state: dict, now: datetime, zone: ZoneInfo, newest: Optional[datet
 # -- Steps --------------------------------------------------------------------------
 
 def fetch_portal(options: Options, store: Path, tz: str) -> None:
-    """New readings from the portal into <meterId>_readings.csv (and the unified file)."""
-    readings.update_from_portal(options.portal_username, options.portal_password, options.metering_point, tz, store)
+    """New readings from the portal into <meterId>_readings.csv (and the unified file), and the
+    daily values of days without all quarter hours into <meterId>_daily.csv."""
+    readings.update_from_portal(options.portal_username, options.portal_password, options.metering_point, tz, store,
+                                with_daily=True)
 
 
 def import_history(store: Path, metering_point: str) -> list:
@@ -367,24 +371,30 @@ def to_stats(hours: list) -> list:
 class Inputs:
     """The add-on's files, read once per run: portal {UTC quarter: (Wh, substitute)}, the
     reconstructed history {UTC quarter: Wh}, the live hours {UTC hour: Wh} and which of them are
-    estimates across a reception gap."""
+    estimates across a reception gap, and the portal's daily values {local date: (kWh, substitute)}
+    of days without all quarter hours (in `zone`)."""
     portal: dict
     reconstructed: dict
     live: dict
     estimated: frozenset = frozenset()
+    daily: dict = field(default_factory=dict)
+    zone: Optional[ZoneInfo] = None
 
     @classmethod
-    def read(cls, store: Path, metering_point: str) -> 'Inputs':
+    def read(cls, store: Path, metering_point: str, tz: Optional[str] = None) -> 'Inputs':
         path = readings.readings_path(store, metering_point)
         return cls(portal=fusion.read_portal(path) if path.exists() else {},
                    reconstructed=fusion.read_reconstructed(store / f'{metering_point}_reconstructed_15min.csv'),
                    live=livearchive.read_hourly(store, metering_point),
-                   estimated=frozenset(livearchive.read_estimated(store, metering_point)))
+                   estimated=frozenset(livearchive.read_estimated(store, metering_point)),
+                   daily=daily.read_daily(daily.daily_path(store, metering_point)) if tz else {},
+                   zone=ZoneInfo(tz) if tz else None)
 
     def fused(self) -> list:
         """The best source per hour: the live counter (primary), then portal readings, then the
-        reconstructed history (fusion.fuse)."""
-        return fusion.fuse(self.portal, self.live, self.reconstructed, self.estimated)
+        reconstructed history, then the portal's daily values for hours nothing else covers
+        (fusion.fuse)."""
+        return fusion.fuse(self.portal, self.live, self.reconstructed, self.estimated, self.daily, self.zone)
 
 
 def live_meter_unique_id(hass, entity_id: str) -> Optional[str]:
@@ -540,6 +550,27 @@ def statistic_gaps(hours: list) -> list:
     return out
 
 
+def daily_days(hours: list, zone: ZoneInfo) -> list:
+    """The local days (ISO dates) with hours filled from a daily value: their quarter hours are
+    still missing on the portal."""
+    return sorted({h.start.astimezone(zone).date().isoformat() for h in hours if h.flag == 'daily'})
+
+
+def notify_daily(hass, store: Path, days: list, lang: str) -> None:
+    """Tells about the days filled from daily values while their quarter hours are missing (one
+    notification, updated when the days change), and dismisses it once all are replaced."""
+    state = read_state(store)
+    if days:
+        if state.get('daily_notified') != days:
+            notify(hass, DAILY_NOTIFICATION, t(lang, 'daily.title'),
+                   t(lang, 'daily.text', count=len(days), days=', '.join(f'{d[8:10]}.{d[5:7]}.{d[:4]}' for d in days)))
+            state['daily_notified'] = days
+            write_state(store, state)
+    elif state.pop('daily_notified', None):
+        notify(hass, DAILY_NOTIFICATION, '', None)
+        write_state(store, state)
+
+
 def statistic_status(statistic_id: str, hours: list, zone: ZoneInfo) -> dict:
     sources: dict = {}
     for h in hours:
@@ -551,6 +582,7 @@ def statistic_status(statistic_id: str, hours: list, zone: ZoneInfo) -> dict:
             'kwh': hours[-1].sum_wh / 1000, 'sources': sources,
             'flagged': sum(1 for h in hours if h.flag == 'deviation'),
             'estimated': sum(1 for h in hours if h.flag == 'estimated'),
+            'daily_days': daily_days(hours, zone),
             'gaps': [{'from': a.astimezone(zone).strftime(fmt), 'to': b.astimezone(zone).strftime(fmt), 'hours': n}
                      for a, b, n in statistic_gaps(hours)]}
 
@@ -690,7 +722,7 @@ def run_once(hass, options: Options, store: Path, tz: str, now: datetime, lang: 
             logger.warning('Could not read the live counter %s: %s', options.live_meter_entity, err)
     else:
         sync_live_meter(hass, options, store)   # live meter removed: its hours go, the portal takes over
-    inputs = Inputs.read(store, options.metering_point)
+    inputs = Inputs.read(store, options.metering_point, tz)
     check = compare_live(inputs, zone, now) if options.live_meter_entity else None
     if check and check['bad_days']:
         new = [d for d in check['bad_days'] if d[0] not in state.get('deviation_notified', [])]
@@ -717,6 +749,7 @@ def run_once(hass, options: Options, store: Path, tz: str, now: datetime, lang: 
             logger.info('Imported %s: %d hours %s to %s, %.3f kWh', statistic_id, len(stats),
                         stats[0]['start'].isoformat(), stats[-1]['start'].isoformat(), stats[-1]['sum'])
             written[key] = statistic_status(statistic_id, hours, zone)
+            notify_daily(hass, store, written[key]['daily_days'], lang)
             comps = write_costs(hass, options, store, state, hours, zone, now, lang)
     web.write_status(store, phase='idle', detail='', statistics=written, last_run=now.isoformat())
     web.write_status(store, energy=energy_status(hass, options))

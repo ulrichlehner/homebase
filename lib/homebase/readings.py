@@ -6,6 +6,7 @@ One folder holds everything about one metering point:
   <meterId>_reconstructed_6h.csv      6-hour blocks read from old charts (databot reconstruct)
   <meterId>_reconstructed_15min.csv   those blocks split into quarter hours (disaggregate)
   <meterId>_all.csv                   all of it in one timeline (`write_unified`)
+  <meterId>_daily.csv                 daily values of days without all quarter hours (`with_daily`)
   csv/                                the raw portal exports, exactly as downloaded
 
 All files are semicolon-separated, written atomically, and contain no commas.
@@ -22,7 +23,8 @@ from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo
 
-from .portal import DATE_FORMAT, LinzNetz, NoDataError, expected_intervals, parse_csv
+from . import daily
+from .portal import DATE_FORMAT, GRANULARITY_DAY, LinzNetz, LinzNetzError, NoDataError, expected_intervals, parse_csv
 
 logger = logging.getLogger(__name__)
 
@@ -177,11 +179,13 @@ def fetch_readings(portal: LinzNetz, folder: Path, meter_id: str, tz: str, date_
 def update_from_portal(username: str, password: str, meter_id: str, tz: str, folder: Path,
                        path: Optional[Path] = None, overlap: int = DEFAULT_OVERLAP_DAYS,
                        chunk_days: int = DEFAULT_CHUNK_DAYS,
-                       stop_after_empty: int = DEFAULT_EMPTY_CHUNKS_TO_STOP) -> dict:
+                       stop_after_empty: int = DEFAULT_EMPTY_CHUNKS_TO_STOP, with_daily: bool = False) -> dict:
     """Creates or extends the readings file straight from the portal and rewrites the
     unified file. The first run downloads everything the portal has; later runs re-load
     `overlap` days (the portal corrects values retroactively), re-fetch incomplete days and
-    extend backwards if the portal has older data. Returns the rows of the file."""
+    extend backwards if the portal has older data. With `with_daily`, the daily values of the
+    days still without all quarter hours go into <meterId>_daily.csv (`update_daily`).
+    Returns the rows of the file."""
     path = path or readings_path(folder, meter_id)
     zone = ZoneInfo(tz)
     today = datetime.now(zone).date()
@@ -252,6 +256,11 @@ def update_from_portal(username: str, password: str, meter_id: str, tz: str, fol
                 empty_streak = 0
                 merge(readings, power)
                 time.sleep(REQUEST_PAUSE_SECONDS)
+        if with_daily:
+            try:
+                update_daily(portal, folder, meter_id, tz, rows, today)
+            except LinzNetzError as err:   # the quarter hours of this run are kept all the same
+                logger.warning('Could not fetch the daily values, trying again next time: %s', err)
     write_csv_file(path, rows)
     if rows:
         unified = unified_path(folder, meter_id)
@@ -261,6 +270,35 @@ def update_from_portal(username: str, password: str, meter_id: str, tz: str, fol
     logger.info('%s now has %d readings (%d new), %s - %s', path, len(rows), added,
                 first.strftime('%d.%m.%Y %H:%M') if first else '-', last.strftime('%d.%m.%Y %H:%M') if last else '-')
     return rows
+
+
+def update_daily(portal: LinzNetz, folder: Path, meter_id: str, tz: str, rows: dict, today: date,
+                 chunk_days: int = DEFAULT_CHUNK_DAYS) -> dict:
+    """Fetches the daily values of the days up to yesterday that lack quarter hours (see
+    daily.days_to_look_up) into <meterId>_daily.csv, in as few requests as possible: one range
+    from the first to the last such day. Returns the daily values of the file."""
+    path = daily.daily_path(folder, meter_id)
+    known = daily.read_daily(path)
+    incomplete = incomplete_days_in_rows(rows, tz, today - timedelta(days=1))
+    wanted = daily.days_to_look_up(incomplete, known, today - timedelta(days=daily.RECHECK_DAYS))
+    if not wanted:
+        return known
+    found = {}
+    for a, b in chunks(wanted[0], wanted[-1], chunk_days):
+        try:
+            content = portal.fetch_csv(a, b, granularity=GRANULARITY_DAY, unit='KWH')
+        except NoDataError:
+            logger.info('No daily values for %s - %s', a.strftime(DATE_FORMAT), b.strftime(DATE_FORMAT))
+            continue
+        archive_csv(folder, meter_id, a, b, 'DAILY_KWH', content)
+        found.update(daily.parse_daily_csv(content))
+        time.sleep(REQUEST_PAUSE_SECONDS)
+    # a day the portal has no daily value for is remembered as looked up (None)
+    known.update({d: found.get(d, known.get(d, (None, False))) for d in wanted})
+    daily.write_daily(path, known)
+    logger.info('%d day(s) without all quarter hours, daily values for %d of them', len(incomplete),
+                sum(1 for d in incomplete if (known.get(d) or (None,))[0] is not None))
+    return known
 
 
 # -- Unified file: reconstructed history + measured readings ------------------------

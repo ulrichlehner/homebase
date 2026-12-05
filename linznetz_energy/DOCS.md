@@ -87,7 +87,8 @@ Every hour at a quarter past (Home Assistant has compiled the previous hour by t
    rejected login it waits 6 hours,
 3. imports one external statistic, `linznetz_energy:<site>_grid_consumption`, shown as
    "<Site> grid consumption" (in German "<Site> Netzbezug"): the best source per hour (the live meter
-   readings, then the portal readings, then the imported reconstructed history). It is rebuilt
+   readings, then the portal readings, then the imported reconstructed history, then the portal's
+   daily values for days without quarter hours). It is rebuilt
    completely every time, so values the portal delivers or corrects later end up in Home Assistant
    too. This is the statistic for the Energy dashboard.
 
@@ -109,11 +110,20 @@ The statistic has one value per hour. For every hour the app takes the best sour
 | 3 | Portal, substitute values | all four quarter hours, but some are substitute values (see below) |
 | 4 | Reconstructed history | your imported `_reconstructed_15min.csv`, for months the portal no longer has |
 | 5 | Portal, incomplete | some quarter hours are missing; the ones that are there |
+| 6 | Portal, daily values | no other source has the hour, but the portal has the day's total (see below) |
 
 **Substitute values** (Ersatzwerte): when LINZ NETZ receives no reading from the meter for a quarter
 hour (for example after a transmission fault or a meter change), it calculates one so the bill has
 no hole, and marks it in the portal's "Ersatzwert" column. It may replace it with the real reading
 later. Such hours rank below measured ones, and they are not used to check the live meter.
+
+**Daily values** (Tageswerte): the portal can have the total of a day before, or without, its
+quarter hours. For such a day the app takes the daily total, subtracts what the covered hours of
+the day already hold, and spreads the rest over the missing hours like a typical day (the measured
+hours of the four weeks before; evenly without them). The day's total is right, its hours are an
+estimate. The app page and a notification list these days. The app keeps looking on the portal,
+and as soon as the quarter hours are there they replace the daily value. A day with neither stays
+a gap, and a day of the reconstructed history is never filled from daily values.
 
 A few rules on top:
 
@@ -125,7 +135,7 @@ A few rules on top:
   the split is an estimate, and the measured portal value replaces it once the portal has it.
 - **Nothing is double.** Each hour has exactly one value from one source, so switching sources
   never counts anything twice.
-- **Gaps stay gaps.** An hour no source has gets no value; the running total simply continues.
+- **Gaps stay gaps.** An hour no source has (not even a daily value) gets no value; the running total simply continues.
   The app page lists such gaps under **Statistics**, and older readings fill them (see
   "Bringing older history").
 - **Rebuilt every hour.** The whole statistic is written again each time, so a value the portal

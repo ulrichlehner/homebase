@@ -111,6 +111,7 @@ TEXTS = {
         'page.attention': 'Needs a look',
         'page.attn_login': 'The portal rejects the login.',
         'page.attn_gaps': '{count} gap(s) in the consumption statistic.',
+        'page.attn_daily': '{count} day(s) only from daily values: the portal has no quarter hours for them yet.',
         'page.attn_deviation': 'The live meter differs from the portal on {count} day(s).',
         'page.attn_grid': 'No grid charges for {year} yet: the last known ones count.',
         'page.attn_price': 'The supplier\'s price could not be fetched.',
@@ -240,6 +241,11 @@ TEXTS = {
                           'live meter could not be compared with it. That usually means LINZ NETZ changed the '
                           'meter. Check that the live source still reads your meter: the meter number in the '
                           'received telegrams must match the one on the meter.',
+        'daily.title': 'LINZ NETZ Energy: days from daily values only',
+        'daily.text': 'For {count} day(s) the portal has no quarter hours yet, only the daily total: {days}. The '
+                      'statistic uses the daily total for now, spread over the hours of the day, so the hours are an '
+                      'estimate. The app keeps checking the portal and replaces them with the quarter hours as soon '
+                      'as they are there; this notification then goes away.',
         'entity.last_portal_fetch': 'Last portal fetch',
         'entity.portal_data_until': 'Portal data until',
         'entity.live_data_until': 'Live data until',
@@ -318,6 +324,7 @@ TEXTS = {
         'source.portal_substitute': 'portal substitute values',
         'source.reconstructed': 'reconstructed',
         'source.portal_partial': 'portal, incomplete hours',
+        'source.portal_daily': 'portal daily values',
         'page.setup_title': 'Setup needed',
         'page.status': 'Status',
         'page.state': 'State',
@@ -354,6 +361,11 @@ TEXTS = {
         'page.gaps_more': 'and {count} more',
         'page.gaps_hint': 'No source covers these hours. Older readings (for example the readings.csv of the '
                           'homebase tools) fill them via "Import older readings" below.',
+        'page.daily': 'Daily values',
+        'page.daily_hint': 'The portal has only the daily total for these days, no quarter hours. The total is spread '
+                           'over the hours of the day like a typical day, so the day is right but its hours are an '
+                           'estimate. The app looks again with every portal check and puts in the quarter hours as '
+                           'soon as the portal has them.',
         'page.import_title': 'Import older readings',
         'page.import_lead': 'The portal keeps only about 36 months. Older data from the homebase tools can be added '
                             'here; the files are checked and imported right away, and importing the same file again '
@@ -486,6 +498,7 @@ TEXTS = {
         'page.attention': 'Bitte ansehen',
         'page.attn_login': 'Das Portal lehnt die Anmeldung ab.',
         'page.attn_gaps': '{count} Lücke(n) in der Verbrauchsstatistik.',
+        'page.attn_daily': '{count} Tag(e) nur aus Tageswerten: das Portal hat für sie noch keine Viertelstunden.',
         'page.attn_deviation': 'Der Live-Zähler weicht an {count} Tag(en) vom Portal ab.',
         'page.attn_grid': 'Noch keine Netzentgelte für {year}: die zuletzt bekannten zählen.',
         'page.attn_price': 'Der Preis des Lieferanten war nicht abrufbar.',
@@ -613,6 +626,11 @@ TEXTS = {
                           'Live-Zähler ließ sich daher nicht mit ihm vergleichen. Meist hat LINZ NETZ den '
                           'Zähler getauscht. Prüfe, ob die Live-Quelle noch deinen Zähler empfängt: die '
                           'Zählernummer in den empfangenen Telegrammen muss der am Zähler entsprechen.',
+        'daily.title': 'LINZ NETZ Energy: Tage nur aus Tageswerten',
+        'daily.text': 'Für {count} Tag(e) hat das Portal noch keine Viertelstunden, nur die Tagessumme: {days}. Die '
+                      'Statistik nimmt vorerst die Tagessumme, auf die Stunden des Tages verteilt; die Stunden sind '
+                      'also geschätzt. Die App fragt das Portal weiter ab und ersetzt sie durch die Viertelstunden, '
+                      'sobald es sie hat; dann verschwindet diese Benachrichtigung.',
         'deviation.title': 'LINZ NETZ Energy: Live-Zähler und Portal weichen ab',
         'deviation.text': 'An diesen Tagen weichen die Live-Werte des Zählers um mehr als 2 % vom Portal ab '
                           '(Live / Portal): {details}. Die Live-Werte bleiben; bitte die Live-Quelle (etwa den Empfänger) und den Zähler prüfen.',
@@ -697,6 +715,7 @@ TEXTS = {
         'source.portal_substitute': 'Portal-Ersatzwerte',
         'source.reconstructed': 'rekonstruiert',
         'source.portal_partial': 'Portal, unvollständige Stunden',
+        'source.portal_daily': 'Portal-Tageswerte',
         'page.setup_title': 'Einrichtung nötig',
         'page.status': 'Status',
         'page.state': 'Zustand',
@@ -734,6 +753,11 @@ TEXTS = {
         'page.gaps_more': 'und {count} weitere',
         'page.gaps_hint': 'Für diese Stunden hat keine Quelle Werte. Ältere Messwerte (etwa die readings.csv der '
                           'homebase-Werkzeuge) füllen sie über „Ältere Messwerte importieren“ unten.',
+        'page.daily': 'Tageswerte',
+        'page.daily_hint': 'Für diese Tage hat das Portal nur die Tagessumme, keine Viertelstunden. Die Summe ist wie '
+                           'an einem typischen Tag auf die Stunden verteilt: der Tag stimmt, seine Stunden sind '
+                           'geschätzt. Die App sieht bei jeder Portal-Abfrage nach und übernimmt die Viertelstunden, '
+                           'sobald das Portal sie hat.',
         'page.import_title': 'Ältere Messwerte importieren',
         'page.import_lead': 'Das Portal hält nur etwa 36 Monate. Ältere Daten aus den homebase-Werkzeugen lassen sich '
                             'hier ergänzen; die Dateien werden geprüft und sofort importiert, dieselbe Datei nochmals '
