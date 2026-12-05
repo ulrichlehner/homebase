@@ -30,8 +30,10 @@ updates:
     commit-message: { prefix: fix, prefix-development: chore, include: scope }
 
   # Base images of the app and the command line tools.
+  # The Python version is a runtime upgrade: the maintain guide does it with tests, so Dependabot bumps only patches.
   - package-ecosystem: docker
     directories: [/databot, /linznetz_energy]
+    ignore: [{ dependency-name: python, update-types: [version-update:semver-major, version-update:semver-minor] }]
     schedule: { interval: weekly }
     groups:
       docker: { patterns: ["*"], update-types: [minor, patch] }
@@ -41,7 +43,9 @@ updates:
   # Tools only: the dev container and the icon renderer.
   - package-ecosystem: docker
     directories: [/.devcontainer, /linznetz_energy/assets]
-    ignore: [{ dependency-name: "*agent-playbook/devcontainer" }]
+    ignore:
+      - dependency-name: "*agent-playbook/devcontainer"
+      - { dependency-name: python, update-types: [version-update:semver-major, version-update:semver-minor] }
     schedule: { interval: weekly }
     groups:
       docker-tools: { patterns: ["*"] }

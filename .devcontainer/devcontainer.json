@@ -7,7 +7,7 @@
 // extensions set up.
 //
 // How it fits ./homebase:
-// - The image is .devcontainer/Dockerfile: Python 3.12 with the dependencies of
+// - The image is .devcontainer/Dockerfile: Python 3.15 with the dependencies of
 //   lib/, databot/ and the add-on, tesseract and shellcheck. The sources are
 //   not baked in; PYTHONPATH is the one pytest.ini sets, so `pytest` and
 //   `python databot/databot.py` run against the working tree.

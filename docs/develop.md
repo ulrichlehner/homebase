@@ -35,7 +35,7 @@ EXPORT_DIR=data/databot LOGLEVEL=DEBUG .venv/bin/python databot/render.py
 
 Open the repository in VS Code and run "Dev Containers: Reopen in Container". You get:
 
-- Python 3.12 with all dependencies, and `pytest` in the Testing view.
+- Python 3.15 with all dependencies, and `pytest` in the Testing view.
 - tesseract and shellcheck.
 - git, GitHub and Claude Code logins that survive rebuilds.
 - The host's Docker, so `./homebase …` and the tasks in `.vscode/tasks.json` work unchanged.
