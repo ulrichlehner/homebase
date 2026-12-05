@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change fill-gaps-with-daily-values. Update Purpose after archive.
+How the LINZ NETZ Energy app builds the hourly consumption statistic when the portal has no quarter hours for a day.
 
 ## Requirements
 
