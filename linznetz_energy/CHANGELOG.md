@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.5](https://github.com/ulrichlehner/homebase/compare/v1.12.4...v1.12.5) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** Update matplotlib requirement from &lt;4,&gt;=3.8 to &gt;=3.11.2,&lt;4 in /databot ([#100](https://github.com/ulrichlehner/homebase/issues/100)) ([45a9f16](https://github.com/ulrichlehner/homebase/commit/45a9f1665a1b5170a977e771c605c2aef72584ca))
+
 ## [1.12.4](https://github.com/ulrichlehner/homebase/compare/v1.12.3...v1.12.4) (2026-12-05)
 
 
