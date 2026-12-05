@@ -5,7 +5,7 @@ description: Optional guide. Put every dev tool of the project in the dev contai
 
 # Dev tooling
 
-Nothing is installed on the host. Every dev tool runs in the dev container, and both editors offer the same commands (ADR 0035). This is a guide: it applies only when the project adopted it (`guides` skill).
+Nothing is installed on the host (the developer's own computer). Every dev tool runs in the dev container, a Docker container that holds the project's tools (`.devcontainer/`), and both editors offer the same commands ([playbook ADR 0035](https://github.com/ulrichlehner/agent-playbook/blob/main/docs/adr/0035-dev-container-and-editors.md)). This is a guide: it applies only when the project adopted it (`guides` skill).
 
 ## Rules
 
@@ -17,7 +17,7 @@ Nothing is installed on the host. Every dev tool runs in the dev container, and 
 ## Pitfalls
 
 - **Two projects share one dependency volume** when their folders have the same name: Compose derives the project name from the folder. Set `name:` at the top of `compose.yaml`.
-- **A dev server answers 403 or is unreachable from another container** (browser tests, audits). Bind it to `0.0.0.0` and allow the host alias the other container uses.
+- **A dev server answers 403 or is unreachable from another container** (browser tests, audits). By default it listens only on `localhost` inside its own container and may reject unknown host names. Bind it to `0.0.0.0`, and add the host name the other container uses (for example the Compose service name or `host.docker.internal`) to the server's allowed hosts.
 - **TLS calls fail in a slim image.** Install `ca-certificates`.
 - **Scripts that read host paths** (system fonts, files outside the repo) fail in the container. Take inputs from the repo or a package.
 - **Git asks for a password in the container.** The host's SSH agent has no key to forward. Add the key to the host agent, then reopen the container.
@@ -27,7 +27,7 @@ Nothing is installed on the host. Every dev tool runs in the dev container, and 
 
 ## Adopt
 
-1. If `.devcontainer/devcontainer.json` still builds `../.agents/sandbox`, replace it with the playbook's `kit/.devcontainer/devcontainer.json`. Keep project settings such as ports and extensions.
+1. If `.devcontainer/devcontainer.json` still builds `../.agents/sandbox` (the setup of older playbook versions), replace it with the playbook's `kit/.devcontainer/devcontainer.json`. Keep project settings such as ports and extensions.
 2. Copy the editor templates that are missing from `.agents/skills/dev-tooling/templates/` (`vscode/` to `.vscode/`, `zed/` to `.zed/`). Never overwrite a project file.
 3. Move every tool the project needs on the host into `.devcontainer/Dockerfile`.
 4. Add the project's build, test and run commands as tasks, and its debug setups, in both editors.

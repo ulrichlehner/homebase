@@ -1,15 +1,19 @@
 <!-- Title: a Conventional Commit, max 72 characters, e.g. "feat(auth): add passkey login". It becomes the squash commit.
-     Write it like a reply: short, plain, one fact per line. The pr-text check enforces the limits below. -->
+     Write it like a reply: result first, short plain words, one fact per line, bold labels to scan.
+     The pr-text check enforces the format and the limits below. Delete the hints. -->
+
+- **Result:** <!-- one line: what is true after merge -->
+- **Needs you:** <!-- the review focus or a decision; delete the line if nothing -->
+- **Next:** <!-- what happens after merge, and who does it -->
 
 ## Why
 
-<!-- Max 3 lines, 60 words: the problem or goal. Link the OpenSpec change, issue or ADR.
-     If another PR must merge first, add a line: Depends on #<number> -->
+<!-- Max 3 lines, 60 words: the problem or goal. Link the OpenSpec change, issue or ADR. -->
 
 ## What changes
 
-<!-- 3-7 bullets, one line each, max 25 words, most important first. Name behaviour, not files.
-     Risky change (data, deploy, security, breaking)? Add a line "Risk: <what could break>; undo: <how>". -->
+<!-- 3-7 bullets, one line each, max 25 words, most important first. Start with the area in bold.
+     Name behaviour, not files. Example: - **Login:** passkeys work on iOS Safari. -->
 
 -
 
@@ -20,12 +24,16 @@
 
 ## Checks
 
-<!-- One line per check, max 25 words: command -> pass | fail. Screenshot for UI changes.
-     Max 30 lines in all: put logs and long lists in <details> or a linked file. -->
+<!-- One line per check, max 25 words: the result in bold, what was checked, then the command.
+     Results: Pass, Fail, Skipped, Not run. Example: - **Pass:** all repo checks (`sh scripts/check.sh`)
+     Screenshot for UI changes. Logs and long lists go in <details> or a linked file. -->
 
 -
 
----
-Result:    <!-- one line: what is true after merge -->
-Needs you: <!-- review focus or decision; delete the line if nothing -->
-Next:      <!-- what happens after merge -->
+## Notes
+
+<!-- Only the lines that apply; delete the section if none. One bold label each:
+     - **Spec:** openspec/changes/<name>   (a feature: the OpenSpec change; or "**Spec:** none - <reason>")
+     - **Risk:** <what could break>; undo: <how>   (data, deploy, security, breaking)
+     - **Migration:** none - <reason>   (if the project needs it)
+     - Depends on #<number>   (another PR must merge first; no bold, the dependencies check reads it) -->

@@ -1,6 +1,6 @@
 # UI checklist
 
-Use it to set up tokens, and before you report UI work as done. Each item comes from a defect that shipped in a real project.
+Use it to set up tokens, and before you report UI work as done. Each item prevents a common defect.
 
 ## Tokens
 
@@ -22,7 +22,7 @@ Use it to set up tokens, and before you report UI work as done. Each item comes 
 - [ ] Targets at least 24 x 24 px; aim for 44 x 44 px on touch.
 - [ ] No information by colour alone. One `h1` per page; headings in order. Zoom is never disabled.
 - [ ] Forms: every field has a label; errors are tied to their field and announced.
-- [ ] The scan ran on one page of every layout, with reveals finished. See [pitfalls.md](pitfalls.md).
+- [ ] The scan ran on one page of every layout, with all entrance animations finished. See [pitfalls.md](pitfalls.md).
 - [ ] Under reduced motion nothing moves that is not needed.
 
 ## Layout and loading

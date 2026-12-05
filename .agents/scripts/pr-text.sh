@@ -4,11 +4,15 @@
 #   PR_TITLE="feat: add login" PR_BODY="$(cat body.md)" sh .agents/scripts/pr-text.sh
 #
 # Title: a Conventional Commit, at most 72 characters (it becomes the squash commit).
-# Body: the sections of .github/pull_request_template.md, each filled in:
-# "## Why", "## What changes", "## Checks", and the closing lines "Result:" and "Next:".
-# HTML comments (the template's hints) do not count as content.
-# Short and plain, like a reply (communicate skill): Why max 3 lines and 60 words; What changes max 7
-# one-line bullets of max 25 words; Checks lines max 25 words; max 30 lines in all. Exit 1 with one line per problem.
+# Body: the shape of .github/pull_request_template.md, so a person can scan it (ADR 0049):
+# - first, bold summary lines "- **Result:**" and "- **Next:**" (and "- **Needs you:**" if any);
+# - "## Why", "## What changes", "## Checks", each filled in; HTML comments (the hints) do not count;
+# - What changes: bullets that start with the area in bold ("- **Login:** ...");
+# - Checks: bullets that start with the result in bold ("- **Pass:** ...": Pass, Fail, Skipped, Not run).
+# A feature (feat, or a breaking "!") needs a line "**Spec:** openspec/changes/<name>" or "**Spec:** none - <reason>":
+# no feature code before its OpenSpec proposal (spec-flow skill, ADR 0051).
+# Short and plain, like a reply (communicate skill): summary lines and bullets max 25 words; Why max 3 lines
+# and 60 words; What changes max 7 bullets; max 30 lines before the footer. Exit 1 with one line per problem.
 set -eu
 title="${PR_TITLE:-}"
 types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
@@ -41,20 +45,25 @@ for h in "Why" "What changes" "Checks"; do
   elif ! section "$h" | grep -q '[[:alnum:]]'; then bad "section '## $h' is empty"
   fi
 done
-# Short enough to take in at once (communicate skill). Lines inside <details> and the
-# "Depends on" and "Migration:" lines do not count. Limits: see the header.
+# Format and length. Lines inside <details> do not count. Counting stops at the footer ("---").
 limits="$(printf '%s\n' "$body" | awk '
   function words(s,  a) { return split(s, a, /[ \t]+/) - (s ~ /^[ \t]/) }
+  function cut(s) { return substr(s, 1, 50) "..." }
   /<details/ { d = 1 } /<\/details>/ { d = 0; next } d { next }
+  /^---[ \t]*$/ { done = 1 } done { next }
   /^## / { sec = substr($0, 4); on = 1; next }
-  /^---[ \t]*$/ { sec = "" ; next }
-  /^Next:/ { on = 0 }
-  !on || /^[ \t]*$/ || /^(Depends on|Migration:)/ { next }
+  /^- \*\*(Result|Needs you|Next):\*\*/ && sec == "" {
+    total++; if (words($0) > 27) print "a summary line has " words($0) - 2 " words (max 25): " cut($0); next }
+  !on || /^[ \t]*$/ || /^[-*][ \t]*$/ { next }
   { total++ }
   sec == "Why" { why++; ww += words($0) }
-  sec == "What changes" && /^[-*] / { nb++; if (words($0) > 26) print "a bullet under What changes has " words($0) - 1 " words (max 25): " substr($0, 1, 50) "..." }
-  sec == "What changes" && !/^[-*] / && !/^Risk:/ { print "What changes: use one-line bullets, not paragraphs: " substr($0, 1, 50) "..." }
-  sec == "Checks" && words($0) > 26 { print "a line under Checks has " words($0) - 1 " words (max 25): " substr($0, 1, 50) "..." }
+  sec == "What changes" && /^[-*] / {
+    nb++; if (words($0) > 26) print "a bullet under What changes has " words($0) - 1 " words (max 25): " cut($0)
+    if ($0 !~ /^[-*] \*\*[^*]+\*\*/) print "What changes: start each bullet with the area in bold (- **Login:** ...): " cut($0) }
+  sec == "What changes" && !/^[-*] / { print "What changes: use one-line bullets, not paragraphs: " cut($0) }
+  sec == "Checks" && /^[-*] / {
+    if (words($0) > 26) print "a line under Checks has " words($0) - 1 " words (max 25): " cut($0)
+    if ($0 !~ /^[-*] \*\*(Pass|Fail|Skipped|Not run)[:*]/) print "Checks: start each line with the result in bold (- **Pass:** ...): " cut($0) }
   END {
     if (why > 3) print "Why has " why " lines (max 3)"
     if (ww > 60) print "Why has " ww " words (max 60)"
@@ -64,8 +73,15 @@ limits="$(printf '%s\n' "$body" | awk '
 [ -z "$limits" ] || while IFS= read -r l; do bad "$l"; done <<EOT
 $limits
 EOT
+if printf '%s\n' "$title" | grep -Eq "^(feat(\(|!|:)|[a-z]+(\([^)]*\))?!:)"; then
+  printf '%s\n' "$body" | grep -Eq '^(- )?(\*\*)?Spec:(\*\*)?.*(openspec/changes/[A-Za-z0-9._/-]+|none - [^[:space:]])' \
+    || bad "a feature PR needs a line '**Spec:** openspec/changes/<name>' (its OpenSpec change) or '**Spec:** none - <reason>'"
+fi
+# The summary comes first: before "## Why".
+summary="$(printf '%s\n' "$body" | awk '/^## /{exit} {print}')"
 for k in "Result" "Next"; do
-  printf '%s\n' "$body" | grep -Eq "^$k:[[:space:]]*[^[:space:]]" || bad "closing line '$k:' is missing or empty"
+  printf '%s\n' "$summary" | grep -Eq "^- \*\*$k:\*\*[[:space:]]*[^[:space:]]" \
+    || bad "summary line '- **$k:**' is missing or empty (it goes first, before ## Why)"
 done
 
 [ "$fail" -eq 0 ] && echo "pass  PR title and description" \
