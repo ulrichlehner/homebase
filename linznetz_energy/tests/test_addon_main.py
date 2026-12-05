@@ -1134,3 +1134,13 @@ def test_days_from_daily_values_are_marked_and_replaced_by_quarter_hours(tmp_pat
     assert stat['daily_days'] == [] and stat['sources'] == {'portal': 48}
     assert hass.imports[-1][1][-1]['sum'] == pytest.approx(38.4)
     assert ('persistent_notification', 'dismiss', {'notification_id': addon.DAILY_NOTIFICATION}) in hass.services
+
+
+def test_sigterm_stops_the_app_cleanly(monkeypatch):
+    import signal
+    installed = {}
+    monkeypatch.setattr(signal, 'signal', lambda signum, handler: installed.update({signum: handler}))
+    addon.stop_on_sigterm()
+    with pytest.raises(SystemExit) as stop:
+        installed[signal.SIGTERM](signal.SIGTERM, None)
+    assert stop.value.code == 0

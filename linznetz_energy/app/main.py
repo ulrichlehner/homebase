@@ -40,6 +40,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import sys
 import threading
 import unicodedata
@@ -1159,6 +1160,17 @@ def connect() -> HomeAssistant:
     return hass
 
 
+def stop_on_sigterm() -> None:
+    """Exits cleanly when the Supervisor stops the app (SIGTERM). The app runs as PID 1, which
+    ignores SIGTERM without a handler, so every stop or update ended in a forced kill after the
+    timeout (exit code 137, an error in the Supervisor log). Files are written atomically, so
+    leaving in the middle of a run loses nothing."""
+    def handler(signum, frame):
+        logger.info('Stopping')
+        raise SystemExit(0)
+    signal.signal(signal.SIGTERM, handler)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description='LINZ NETZ Energy app')
     parser.add_argument('--once', action='store_true', help='run one cycle and exit')
@@ -1167,6 +1179,7 @@ def main(argv=None) -> int:
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO,
                         format='[ %(asctime)s %(levelname)s ] %(message)s')
     logging.getLogger('urllib3').setLevel(logging.WARNING)
+    stop_on_sigterm()
 
     store = Path(os.environ.get('ADDON_STORE', '/config'))
     (store / IMPORT_DIR).mkdir(parents=True, exist_ok=True)
