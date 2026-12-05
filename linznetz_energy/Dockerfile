@@ -1,6 +1,6 @@
 # Built from the repository root by .github/workflows/addon-image.yml:
 #   docker build -f linznetz_energy/Dockerfile .
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ARG BUILD_ARCH=aarch64
 ARG BUILD_VERSION=dev
