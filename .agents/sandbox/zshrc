@@ -1,0 +1,38 @@
+# Shell of the agent-playbook dev container (ADR 0035). Managed: updates replace it.
+# Project additions: .devcontainer/zshrc.local. Personal taste: your dotfiles repo.
+
+# History lives in the project (.devcontainer/.history, gitignored), so it survives rebuilds and volume prunes.
+ws="${AGENT_WORKSPACE:-$PWD}"
+if [ -d "$ws/.devcontainer" ]; then
+  mkdir -p "$ws/.devcontainer/.history" && HISTFILE="$ws/.devcontainer/.history/zsh_history"
+else
+  HISTFILE="$HOME/.zsh_history"
+fi
+HISTSIZE=200000
+SAVEHIST=200000
+setopt share_history hist_ignore_all_dups extended_history hist_reduce_blanks
+
+# Completion (zsh's own, no framework).
+autoload -Uz compinit && compinit -d "$HOME/.zcompdump"
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
+command -v gh >/dev/null && eval "$(gh completion -s zsh)"
+
+# fzf: Ctrl-R history, Ctrl-T files. Catppuccin Mocha colours.
+export FZF_DEFAULT_OPTS="--color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8,fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc,marker:#f5e0dc,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8"
+[ -f /usr/share/doc/fzf/examples/key-bindings.zsh ] && . /usr/share/doc/fzf/examples/key-bindings.zsh
+
+# Suggestions as you type, then syntax highlighting (must be last of the plugins).
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ] && . /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+[ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && . /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# Keep git status fast on bind mounts: refresh the index before each prompt.
+_agent_git_refresh() { git update-index -q --refresh >/dev/null 2>&1 || true; }
+precmd_functions+=(_agent_git_refresh)
+
+export STARSHIP_CONFIG=/etc/starship.toml
+command -v starship >/dev/null && eval "$(starship init zsh)"
+
+[ -f "$ws/.devcontainer/zshrc.local" ] && . "$ws/.devcontainer/zshrc.local"
+unset ws

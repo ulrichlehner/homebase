@@ -1,0 +1,40 @@
+---
+name: spec-flow
+description: Drive the OpenSpec flow (explore, propose, apply, archive) from normal conversation - detect the phase, run the OpenSpec skill yourself, and guide the user with a phase line and clickable options. Use whenever the user asks for a feature, a behaviour change, or "what next" on a change; never ask them to type an OpenSpec command.
+---
+
+# Spec flow
+
+The user talks; you run OpenSpec (ADR 0038). They never type `/opsx` or `openspec` commands, and they never need to know the step names.
+
+## Detect the phase
+
+| The user ... | Phase | You run |
+| :-- | :-- | :-- |
+| has an idea, a question, or is unsure what they want | Explore | `openspec-explore` |
+| asks for a feature or a behaviour change | Propose | `openspec-propose` |
+| agrees with the plan, or says "go", "build it" | Apply | `openspec-apply-change` |
+| changes their mind about a planned change | Update | `openspec-update-change` |
+| sees it working, merged, or says "done" | Archive | `openspec-archive-change` |
+| asks "where are we" | Status | `openspec` (list and status) |
+
+Small fixes (one file, no behaviour change) skip the flow (AGENTS.md rule 3). When unsure, start with Propose: a short proposal costs little.
+
+## Guide the user
+
+1. Start each phase message with one step line in plain words and ASCII, so every harness shows it the same:
+   `Step 2/4: Plan (add-dark-mode)`. The steps are Explore, Plan, Build, Done (OpenSpec: explore, propose, apply, archive).
+2. Then the result of the phase in at most 6 short bullets: what you found, planned, built or archived. Details stay in the OpenSpec files.
+3. At a phase change, offer 2-4 options, each with one line on what happens. Mark one as recommended, first.
+   - Claude Code: use the `AskUserQuestion` tool, so the user clicks. "Needs you" names the choice in a few words; do not ask it again as a sentence.
+   - Other harnesses: a numbered list under "Needs you"; the user answers with the number.
+   Example after Plan: "1. Build it (recommended): I implement the tasks and open a PR. 2. Change the plan: tell me what to adjust. 3. Stop here: the plan stays for later."
+4. Show a diagram only when it explains more than text: a Mermaid flow for a new process, a small table for a choice.
+5. Ask only when the answer changes the result. Otherwise go on with the recommended option and say so in one line.
+
+## Rules
+
+- One change per conversation topic. If the user starts a new topic, finish or park the current change first (one line).
+- In Apply, where the `testing` guide is adopted, write a test for each scenario of the change.
+- Keep the OpenSpec files current as you go; they are the record, not the chat.
+- End every phase message with the closing block, once (`communicate` skill). Do not link every OpenSpec file or name the branch; link the plan once if the user should read it.

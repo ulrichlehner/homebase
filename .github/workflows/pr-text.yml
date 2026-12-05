@@ -1,0 +1,27 @@
+# Checks the PR title and description against the pr skill (ADR 0049): a Conventional Commit title of at most
+# 72 characters, and the template's sections filled in. Make "pr-text" a required check (./agent github-setup).
+# Runs again when the text is edited, and builds nothing. Bot PRs (Dependabot, release and update PRs) are skipped.
+name: pr-text
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+# A new push or edit replaces the run for the old one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pr-text:
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: .agents/scripts
+      - name: Title and description
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: sh .agents/scripts/pr-text.sh

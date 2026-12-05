@@ -1,0 +1,59 @@
+# Prompt of the agent-playbook dev container (ADR 0035). Plain Unicode: no Nerd Font needed.
+"$schema" = "https://starship.rs/config-schema.json"
+add_newline = false
+scan_timeout = 200
+command_timeout = 2000
+palette = "catppuccin_mocha"
+format = "$directory$git_branch$git_status$nodejs$python$golang$rust$java$cmd_duration$status$line_break$character"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+
+[directory]
+style = "bold lavender"
+truncation_length = 3
+
+[git_branch]
+symbol = ""
+style = "mauve"
+
+[git_status]
+style = "peach"
+
+[cmd_duration]
+min_time = 2000
+style = "yellow"
+
+[status]
+disabled = false
+symbol = "✗ "
+style = "red"
+
+[nodejs]
+symbol = "node "
+[python]
+symbol = "py "
+[golang]
+symbol = "go "
+[rust]
+symbol = "rs "
+[java]
+symbol = "java "
+
+[palettes.catppuccin_mocha]
+rosewater = "#f5e0dc"
+flamingo = "#f2cdcd"
+pink = "#f5c2e7"
+mauve = "#cba6f7"
+red = "#f38ba8"
+maroon = "#eba0ac"
+peach = "#fab387"
+yellow = "#f9e2af"
+green = "#a6e3a1"
+teal = "#94e2d5"
+sky = "#89dceb"
+sapphire = "#74c7ec"
+blue = "#89b4fa"
+lavender = "#b4befe"
+text = "#cdd6f4"
