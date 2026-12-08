@@ -18,9 +18,30 @@ jobs:
       pull-requests: write
     steps:
       - id: meta
-        uses: dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a # v2.5.0
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      # gh merges at once when nothing blocks the PR, even while checks run or fail. So arm auto-merge
+      # only when the base branch requires checks; otherwise the PR waits for a person.
       - if: steps.meta.outputs.update-type != 'version-update:semver-major'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "$PR"
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          DEPS: ${{ steps.meta.outputs.updated-dependencies-json }}
+        run: |
+          # Docker semver ignores the tag suffix: 3.9-jdk-21 to 3.10-jdk-27 is "minor" but a new runtime.
+          if [ "$ECOSYSTEM" = docker ] && [ "$(printf '%s' "${DEPS:-[]}" | jq '[.[] | select(
+              ((.prevVersion // "") | sub("^[^-]*"; "")) != ((.newVersion // "") | sub("^[^-]*"; "")))] | length')" != 0 ]; then
+            echo "::notice::A Docker tag suffix changed, which can mean a new runtime. Review and merge this PR by hand."
+            exit 0
+          fi
+          rules="$(gh api "repos/$REPO/rules/branches/$BASE" \
+            --jq '[.[] | select(.type == "required_status_checks")] | length' 2>/dev/null || echo 0)"
+          classic="$(gh api "repos/$REPO/branches/$BASE" \
+            --jq '.protection.required_status_checks.contexts // [] | length' 2>/dev/null || echo 0)"
+          if [ "${rules:-0}" -eq 0 ] && [ "${classic:-0}" -eq 0 ]; then
+            echo "::notice::$BASE requires no checks, so this PR is not merged automatically. Merge it when CI is green."
+            exit 0
+          fi
+          gh pr merge --auto --squash "$PR"

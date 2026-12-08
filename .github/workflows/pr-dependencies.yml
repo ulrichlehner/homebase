@@ -1,11 +1,12 @@
-# Blocks a PR while a PR it depends on is still open (ADR 0023, agent-playbook).
+# Blocks a PR while a PR it depends on is still open (ADR 0023, ADR 0056, agent-playbook).
 # Write "Depends on #12" in the PR description. Make the "dependencies" check required (./agent github-setup).
-# After the dependency merges, press "Update branch" on this PR to run the check again.
+# After the dependency merges, the pr-conflicts workflow runs this check again.
 name: pr-dependencies
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
 permissions:
+  contents: read
   issues: read
   pull-requests: read
 # A new push replaces the run for the old one.
@@ -17,6 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: gregsdennis/dependencies-action@1ba6872857f9adb872a430d5beb027fe10344086 # v1.4.3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .agents/scripts/pr-dependencies.sh
+          sparse-checkout-cone-mode: false
+      - run: sh .agents/scripts/pr-dependencies.sh
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
