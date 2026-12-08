@@ -1,0 +1,22 @@
+# Starts the dev container the way VS Code does, with its features, whenever a PR changes it (a playbook update
+# too): a container the editor cannot open never merges (verify skill).
+name: devcontainer
+on:
+  pull_request:
+    paths: ['.devcontainer/**']
+permissions:
+  contents: read
+# A new push replaces the run for the old one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  start:
+    # A release PR moves the FROM tag to an image that only the release publishes, so it cannot start yet. The
+    # sandbox job in ci.yml checked that image on the PR that changed it, so the check skips release PRs.
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sh .agents/scripts/devcontainer-check.sh

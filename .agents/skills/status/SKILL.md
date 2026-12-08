@@ -1,6 +1,6 @@
 ---
 name: status
-description: Keep .agents/STATUS.md as the one live overview of all work - state, next step and blocker per workstream. Use after each task report, when the user asks "where are we", and before any report to the user. Can also render STATUS.md as one HTML page.
+description: Use after each task report, when the user asks "where are we", and before any report. Keeps .agents/STATUS.md as the one live overview of state, next step and blocker.
 ---
 
 # Status

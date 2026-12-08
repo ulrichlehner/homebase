@@ -1,0 +1,32 @@
+# Fails while a review thread of the PR has no reply, resolved or not (review-comments skill, ADR 0060).
+# GitHub resolves outdated threads and fixed code-scanning alerts by itself, so the "conversations resolved"
+# rule alone lets a silent fix through. A reply reruns this check. Make "review-replies" a required check
+# (./agent github-setup).
+name: review-replies
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [created, deleted]
+permissions:
+  contents: read
+  pull-requests: read
+# A newer event replaces the run for an older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  review-replies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .agents/scripts
+      - name: Every review thread has a reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: sh .agents/scripts/review-replies.sh "${{ github.event.pull_request.number }}"

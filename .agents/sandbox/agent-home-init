@@ -1,0 +1,11 @@
+#!/bin/sh
+# agent-home-init: runs as root when a dev container starts (an image entrypoint, see the Dockerfile label).
+# The login volume /home/node keeps the owner of the run that created it: an older ./agent, another host user.
+# Hand it to node before the editor writes ~/.vscode-server there, or the editor cannot start (#156).
+# ./agent does the same before each run. Never fails the start.
+[ "$(id -u)" = 0 ] && [ -d /home/node ] || exit 0
+uid="$(id -u node)"; gid="$(id -g node)"
+find /home/node -xdev ! -user "$uid" -print -quit 2>/dev/null | grep -q . || exit 0
+# The top folder first: the editor writes there within a second of the start.
+chown "$uid:$gid" /home/node 2>/dev/null || true
+chown -R "$uid:$gid" /home/node 2>/dev/null || true

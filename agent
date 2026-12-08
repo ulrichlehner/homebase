@@ -9,8 +9,8 @@
 #   ./agent rebuild         rebuild the sandbox image
 #   ./agent github-setup    apply the GitHub repo standard (squash merge, ruleset, Actions)
 #   ./agent tidy            switch to an up-to-date main and delete merged branches
-#   ./agent version         show the installed playbook version, the latest release and pending migrations
-#   ./agent update          update the playbook to the latest release and apply pending migrations
+#   ./agent version         show the installed playbook version and the latest release
+#   ./agent update          update the playbook to the latest release
 #   ./agent guides          choose the optional guides (testing, UI design ...) that fit this project
 #   ./agent uninstall       remove the sandbox image and the login volume (the only things outside the project)
 #   ./agent help            pick a command from a menu
@@ -113,7 +113,7 @@ build() { # build TAG DOCKERFILE CONTEXT
   # Docker: skip the provenance attestation, a local image needs none (saves export time).
   extra=""; [ "$RUNTIME" = docker ] && docker buildx version >/dev/null 2>&1 && extra="--provenance=false"
   # shellcheck disable=SC2086
-  "$RUNTIME" build $extra -t "$1" -f "$2" --build-arg "UID=$(id -u)" --build-arg "GID=$(id -g)" "$3"
+  "$RUNTIME" build $extra -t "$1" -f "$2" --build-arg "UID=$NODE_UID" --build-arg "GID=$NODE_GID" "$3"
 }
 
 # published REF: 0 when the registry lists the tag. Asks the registry directly (no download, no login).
@@ -160,7 +160,7 @@ build_image() {
 # The login volume keeps the owner of the run that created it: an older image, a dev container that remapped
 # its user later, or another host user. Hand it to this user, as root, before the agent writes its logins there.
 own_home() {
-  uid="$(id -u)"; gid="$(id -g)"
+  uid="$NODE_UID"; gid="$NODE_GID"
   "$RUNTIME" run --rm --user 0 -v "$HOME_VOLUME:/home/node" "$IMAGE" sh -c \
     "find /home/node -xdev ! -user $uid -print -quit | grep -q . && chown -R $uid:$gid /home/node || true" \
     >/dev/null 2>&1 || true
@@ -241,7 +241,7 @@ if [ "$cmd" = guides ]; then
 fi
 
 # Update the playbook: the installer of the latest release, run in this project. Needs only curl and tar.
-# Prints one summary line, then offers to start the agent to apply pending migrations.
+# Prints one summary line.
 if [ "$cmd" = update ]; then
   repo="ulrichlehner/agent-playbook"
   cd "$PROJECT"
@@ -258,22 +258,11 @@ if [ "$cmd" = update ]; then
   fi
   tmp="$(mktemp -d)"
   curl -fsSL -o "$tmp/install.sh" "https://raw.githubusercontent.com/$repo/$tag/install.sh" || die "could not download the installer"
-  AGENT_PLAYBOOK_REF="$tag" sh "$tmp/install.sh" --no-openspec "$@" </dev/null >"$tmp/log" 2>&1 \
+  AGENT_PLAYBOOK_REF="$tag" sh "$tmp/install.sh" "$@" </dev/null >"$tmp/log" 2>&1 \
     || { cat "$tmp/log"; rm -rf "$tmp"; die "update failed"; }
   needs="$(sed -n 's/^Needs you: //p' "$tmp/log")"; rm -rf "$tmp"
-  pending="$(sh .agents/skills/migrate/migrate.sh 2>/dev/null | grep -c . || true)"
-  printf 'agent-playbook %s -> %s. Pending migrations: %s.\n' "${old:-none}" "${tag#v}" "$pending"
+  printf 'agent-playbook %s -> %s. Steps for your content, if any: .agents/UPDATING.md (your agent does them).\n' "${old:-none}" "${tag#v}"
   [ -n "$needs" ] && [ "$needs" != nothing. ] && printf 'Needs you: %s\n' "$needs"
-  # New or still open guides: choose now, so they are never missed.
-  if sh .agents/scripts/guides.sh --open | grep -q . && ask_tty; then
-    sh .agents/scripts/guides.sh --pick || true
-  fi
-  if [ "$pending" -gt 0 ]; then
-    harness="$(awk '$1=="harness" {print $2}' .agents/playbook.lock)"
-    ask="Apply the pending playbook migrations with the migrate skill, in their own branch and PR."
-    if ask_tty && ask_yes "Start ${harness:-claude} to apply them now?" y; then exec "$0" "${harness:-claude}" "$ask"; fi
-    echo "Later: run ./agent and say: $ask"
-  fi
   exit 0
 fi
 
@@ -306,6 +295,11 @@ if [ "$cmd" = uninstall ]; then
 fi
 pick_runtime
 start_runtime
+# Ids of the user node. Docker on macOS: 1000, as in VS Code, which remaps them only on Linux; then both share the
+# login volume with one owner (#156), and Docker Desktop maps owners in the project. Elsewhere: the host user's ids.
+NODE_UID="$(id -u)"; NODE_GID="$(id -g)"
+[ "$RUNTIME" = docker ] && [ "$(uname -s)" = Darwin ] && NODE_UID=1000 && NODE_GID=1000
+IMAGE="$IMAGE-u$NODE_UID"
 
 case "$cmd" in
   doctor)

@@ -9,7 +9,7 @@ FROM ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9
 FROM public.ecr.aws/docker/library/node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
 
 # Not visible to Dependabot: the weekly self-update bumps these (docs/maintenance.md upstream).
-ARG STARSHIP_VERSION=1.27.0
+ARG STARSHIP_VERSION=1.28.0
 ARG GH_VERSION=2.106.1
 ARG UID=1000
 ARG GID=1000
@@ -40,7 +40,7 @@ RUN set -eu; arch="$(uname -m)"; \
 # Shell (ADR 0035): zsh with completion, suggestions, highlighting, fzf and Starship. History stays in the project.
 COPY zshrc /etc/zsh/zshrc.agent
 COPY starship.toml /etc/starship.toml
-COPY agent-user /usr/local/bin/agent-user
+COPY agent-user agent-home-init /usr/local/bin/
 RUN echo '. /etc/zsh/zshrc.agent' >> /etc/zsh/zshrc && chsh -s /bin/zsh node
 
 # Agent tools at the exact versions in package.json. Late, because they change most often (weekly);
@@ -51,6 +51,10 @@ RUN npm install -g --no-fund --no-audit $(node -p "Object.entries(require('/tmp/
 
 # Non-root user "node" with the host user's ids (agent-user remaps them).
 RUN agent-user "$UID" "$GID" && git config --system --add safe.directory '*'
+
+# Dev containers (VS Code, devcontainer CLI) run this entrypoint as root at each start: it hands the login
+# volume to node before the editor writes there. ./agent ignores the label and does the same itself.
+LABEL devcontainer.metadata='[{"entrypoint":"/usr/local/bin/agent-home-init"}]'
 
 ENV OPENSPEC_TELEMETRY=0 \
     DISABLE_AUTOUPDATER=1 \

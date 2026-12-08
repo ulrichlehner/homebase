@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Write an Architecture Decision Record in MADR 4.0 format in docs/adr/. Use when a decision is hard to reverse, affects several parts of the system, chooses between real options, or when the user says "record this decision".
+description: Use when a decision is hard to reverse, spans several parts, or picks between real options, or the user says "record this decision". Writes a MADR 4.0 record in docs/adr/.
 ---
 
 # ADR

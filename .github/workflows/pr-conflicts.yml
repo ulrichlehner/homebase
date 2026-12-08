@@ -1,0 +1,35 @@
+# Flags open PRs that a merge into the default branch left in conflict, so their agent fixes them
+# (pr skill "Ready means green"). Clears the flag when the PR is pushed and clean again, and re-runs a
+# dependencies check that failed while a PR it depends on was still open.
+name: pr-conflicts
+on:
+  push:
+  pull_request:
+    types: [synchronize]
+permissions:
+  contents: read
+# A newer run replaces an older one for the same branch or PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  conflicts:
+    # Fork PRs get a read-only token, so only PRs from this repo.
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+      || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .agents/scripts
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: sh .agents/scripts/pr-conflicts.sh $PR

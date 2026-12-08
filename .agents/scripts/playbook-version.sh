@@ -1,8 +1,8 @@
 #!/bin/sh
-# Installed agent-playbook version, the latest release and pending migrations, in one line.
+# Installed agent-playbook version and the latest release, in one line.
 #
-#   sh .agents/scripts/playbook-version.sh            e.g. "agent-playbook 0.17.0 (latest 0.19.0, 3 migrations pending)"
-#   sh .agents/scripts/playbook-version.sh --outdated  print only when an update or a migration is due, every session
+#   sh .agents/scripts/playbook-version.sh            e.g. "agent-playbook 0.17.0 (latest 0.19.0, update with ./agent update)"
+#   sh .agents/scripts/playbook-version.sh --outdated  print only when an update is due, every session
 #                                                      until it is done; asks GitHub at most once a day (session start)
 #   sh .agents/scripts/playbook-version.sh --news      what the newer releases bring: up to 5 "- " lines
 # Needs only curl; jq adds the notes of every release in between. Offline: the latest release shows as unknown.
@@ -10,7 +10,6 @@ set -eu
 repo="ulrichlehner/agent-playbook"
 mode="${1:-}"
 installed="$(awk '$1=="version" {print $2}' .agents/playbook.lock 2>/dev/null || true)"
-pending="$(sh .agents/skills/migrate/migrate.sh 2>/dev/null | grep -c . || true)"
 
 # Cache: line 1 the day of the last check, line 2 the latest version, then its news lines.
 cache="$(git rev-parse --git-dir 2>/dev/null || echo .git)/agent-playbook-latest"
@@ -51,12 +50,9 @@ if [ "$mode" = --news ]; then
   [ "$newer" -eq 1 ] && sed -n '3,$p' "$cache" 2>/dev/null
   exit 0
 fi
-[ "$mode" = --outdated ] && [ "$newer" -eq 0 ] && [ "$pending" -eq 0 ] && exit 0
+[ "$mode" = --outdated ] && [ "$newer" -eq 0 ] && exit 0
 
 if [ -z "$latest" ]; then state="latest unknown"
 elif [ "$newer" -eq 1 ]; then state="latest $latest, update with ./agent update"
 else state="latest"; fi
-breaking="$(sh .agents/skills/migrate/migrate.sh --breaking 2>/dev/null | grep -c . || true)"
-case "$pending" in 0) mig="no migrations pending" ;; 1) mig="1 migration pending" ;; *) mig="$pending migrations pending" ;; esac
-[ "${breaking:-0}" -gt 0 ] && mig="$mig, $breaking breaking"
-printf 'agent-playbook %s (%s, %s)\n' "${installed:-not installed}" "$state" "$mig"
+printf 'agent-playbook %s (%s)\n' "${installed:-not installed}" "$state"

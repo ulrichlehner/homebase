@@ -18,6 +18,8 @@ fence { prev = $0; next }
   if (line ~ /(→|←|⇒|✓|✔|✗|✘|●|○|◉|◯|•|✅|❌|⬜|☑|⏳|🚀)/) bad("line " NR ": arrow, check mark, dot or emoji marker; use ASCII")
   if (line ~ /<\/?(details|summary|br|div|span|table|b|i|p|sub|sup)[ >\/]/) bad("line " NR ": HTML tag")
   if (line ~ /^#+ /) bad("line " NR ": heading in a reply")
+  low = tolower(line)
+  if (low ~ /(see|read|check|consult|refer to|look at|follow)( the| our| your)? [`]*(docs?|documentation|readme|manual|release notes|--help|help page)/) bad("line " NR ": sends the user to docs; give the step itself (ADR 0059)")
   if (line ~ /^[ \t]*\|/ && gsub(/\|/, "|", line) > 4) bad("line " NR ": table with more than 3 columns")
   line = $0
   if (line ~ /^(  |\t)+[-*0-9]/) bad("line " NR ": nested list")
