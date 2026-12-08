@@ -38,14 +38,33 @@ The rules come from long-standing practice ([Nielsen's usability heuristics](htt
 1. **Mobile first, at 375 px**, then wider. No horizontal scroll at 320 px on any page, not only the changed one.
 2. **No layout shift.** Media has dimensions or an aspect ratio. Web fonts swap in with metric-matched fallbacks and never block text. Nothing above the content is inserted after the first paint.
 3. **Readable text**: body at least 16 px, lines of 45 to 75 characters, line height about 1.5, contrast per the [checklist](checklist.md).
-4. **Spacing follows the content's structure.** A heading sits closer to the text it introduces than to the text before it. Bigger breaks get more space, one step each: paragraph, then block (image, table, quote), then heading, then new section. Size the steps in multiples of the body text size, not as fixed large gaps.
+4. **Spacing shows the structure**: see section 5.
 5. **Never disable zoom**, text selection or the context menu. Web: form fields render at 16 px or more, or iOS Safari zooms in when one is tapped.
 6. **Respect device edges**: safe areas on notched phones, the dynamic viewport for full-height layers.
 7. **Essentials are visible without interaction.** Hover reveals only extras; on touch everything is reachable another way. Web: gate hover effects on `(hover: hover) and (pointer: fine)`.
 8. **Cards and list rows stay in place.** Hover or press feedback on them changes colour or moves something inside them; the whole card does not lift or jump.
 9. **Print works**: content prints without header, menu and footer; links show their target where it matters.
 
-## 5. Input: touch, pointer, keyboard
+## 5. Spacing and grouping
+
+Space tells the reader what belongs together, before they read a word. Even spacing everywhere makes a page read as one long list.
+
+1. **One scale.** All spacing comes from one scale on a 4 px grid (for example 4, 8, 12, 16, 24, 32, 48, 64, 96). Components use role tokens: inset (inside a box), inline gap (icon and label), stack gap (items in a group), group gap, section gap.
+2. **Close means related.** Related items sit closer; unrelated groups sit further apart. If the reader needs a line or a box to see a group, the spacing failed.
+3. **Inside is smaller than between.** A box's padding and the gaps inside a group are smaller than the gap to the next group. Each level up the structure takes at least one step more on the scale.
+4. **Headings and labels belong to what follows.** The space above a heading is at least twice the space below it. A field label sits closer to its field than to the field before it.
+5. **Nothing touches.** Text never meets a border, an edge or another box. Keep at least the smallest step between any two elements.
+6. **Same relation, same token.** Equal relations get equal space everywhere. Running text spaces its breaks in multiples of the body text size, one step each: paragraph, block (image, table, quote), heading by level, section.
+7. **Margins stay inside.** Space children with `gap` in flex and grid layouts, not with their margins. A box resets the outer margin of its first and last child; a container's first block drops its top margin.
+
+Inspect spacing with your eyes, not only in the code: screenshots at 375 px and desktop width, once plain and once with the overlay of `spacing-check.js`. Then ask:
+
+- Squint or blur the screenshot: do the groups still show without their lines and boxes?
+- In every group, is the space inside smaller than the space between?
+- Is every heading and label closer to what follows than to what comes before?
+- Does anything touch?
+
+## 6. Input: touch, pointer, keyboard
 
 1. **Targets at least 44 x 44 px** on touch, with 8 px between neighbours.
 2. **Everything works with the keyboard**: a visible focus ring, a skip link first, logical order, Escape closes overlays, focus returns to the trigger.
@@ -53,7 +72,7 @@ The rules come from long-standing practice ([Nielsen's usability heuristics](htt
 4. **Every gesture has a button too** (swipe in a gallery also has arrows and keys).
 5. **No scroll hijacking.** The page scrolls at the speed and in the direction the user scrolls.
 
-## 6. Media
+## 7. Media
 
 1. **No autoplay with sound**, no autoplaying video. Video preloads metadata only.
 2. **Responsive images**: sizes for phones, lazy loading below the fold, the first large image loaded with priority.
@@ -61,18 +80,18 @@ The rules come from long-standing practice ([Nielsen's usability heuristics](htt
 4. **Third-party embeds load on demand** and set no cookies before the user plays them.
 5. **AI-generated images are labelled illustrations.** They never stand in for something real (a product, a place, a person, a result). Visible credit, alt text that starts with "Illustration of", no text or logos in the image.
 
-## 7. Performance budgets
+## 8. Performance budgets
 
 Measured for 3 of 4 visits (the 75th percentile) on a mid-range phone, the [Core Web Vitals](https://web.dev/articles/vitals) stay within: Largest Contentful Paint (main content visible) 2.5 s, Interaction to Next Paint (response to input) 200 ms, Cumulative Layout Shift (content jumping) 0.1. Ship static output first. Add script only for behaviour that needs it; keep script that must run before the first paint small and inline. Load the likely next view in the background (prefetch) where the platform allows it. Never fully render it in advance (prerender) if its scripts count visits or play entrance animations.
 
-## 8. Theme
+## 9. Theme
 
 1. **Follow the system theme by default**; a manual choice persists and wins.
 2. **No flash of the wrong theme**: set it before the first paint.
 3. **A theme switch is calm**: the whole view changes in one short fade, not each colour on its own timing.
 4. **Check every theme** for every visual change.
 
-## 9. Respect
+## 10. Respect
 
 1. **No dark patterns**: no pre-ticked consent, confirm-shaming, fake urgency, hidden costs, or pop-ups over the content.
 2. **Privacy by default**: prefer analytics without cookies, no tracking before consent. If the product has a privacy notice, it names what the product stores and sends.
@@ -88,5 +107,6 @@ On a production build or preview (not only the dev server), at 375 px and deskto
 - [ ] Under reduced motion nothing travels, and the view is complete.
 - [ ] With animations slowed down: motion runs in reading direction, no two views show at once, no text is stretched.
 - [ ] No horizontal scroll at 320 px; no layout shift while fonts and images load.
+- [ ] Spacing: the self-check in section 5 passes in the screenshots; `spacing-check.js` findings are fixed or accepted with a reason.
 - [ ] Targets 44 px; focus ring visible; Escape and focus return work in every overlay.
 - [ ] Nothing autoplays with sound; no pop-up covers the content.

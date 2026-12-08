@@ -1,10 +1,11 @@
 #!/bin/sh
 # shellcheck disable=SC2016 # GraphQL variables ($owner, $id) must not expand.
-# Review threads of a pull request (review-comments skill, ADR 0021).
+# Review threads of a pull request (review-comments skill, ADR 0021, 0060).
 #
 #   threads.sh list [pr-number]          unresolved threads: thread id, comment id, path:line, author, first line
 #   threads.sh reply <comment-id> <text> reply on the thread of that comment
 #   threads.sh resolve <thread-id>       mark the thread resolved
+#   threads.sh done <comment-id> <text>  reply on the thread of that comment, then resolve it (the usual step)
 #
 # Needs gh with a login (the sandbox has it). PR number defaults to the PR of the current branch.
 set -eu
@@ -32,5 +33,16 @@ case "${1:-}" in
     gh api graphql -f id="$2" -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' \
       --jq '.data.resolveReviewThread.thread.isResolved'
     ;;
-  *) sed -n '3,9p' "$0"; exit 2 ;;
+  done)
+    [ $# -eq 3 ] || { echo "usage: threads.sh done <comment-id> <text>" >&2; exit 2; }
+    pr="$(gh pr view --json number --jq .number)"
+    thread="$(gh api graphql -F owner="$owner" -F name="$name" -F pr="$pr" -f query='
+      query($owner:String!,$name:String!,$pr:Int!){repository(owner:$owner,name:$name){pullRequest(number:$pr){
+        reviewThreads(first:100){nodes{id comments(first:100){nodes{databaseId}}}}}}}' \
+      --jq ".data.repository.pullRequest.reviewThreads.nodes[] | select(any(.comments.nodes[]; .databaseId == $2)) | .id")"
+    [ -n "$thread" ] || { echo "no review thread has comment $2" >&2; exit 1; }
+    gh api "repos/$repo/pulls/$pr/comments/$2/replies" -f body="$3" --jq .html_url
+    "$0" resolve "$thread"
+    ;;
+  *) sed -n '3,10p' "$0"; exit 2 ;;
 esac

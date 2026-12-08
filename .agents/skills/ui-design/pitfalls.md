@@ -22,6 +22,8 @@ Mistakes that are easy to make and easy to miss in review. Each one has the symp
 - **Fonts flash on every reload in development** when the dev server sends `Cache-Control: no-cache`. That is a dev-server setting, not a bug in the site. Fix the header in dev; do not change the site's CSS.
 - **A partial token set drifts.** With tokens for colour only, sizes and spacing get typed by hand, and soon there are dozens of slightly different values, and a breakpoint in CSS that is 1 px off the one in script. Keep breakpoints in one source, and check that CSS and script agree.
 - **Stylesheets outside the token pipeline** (for example a separate stylesheet for docs or email) miss token changes. List them in the design brief, and update them when a primitive changes.
+- **One spacing value everywhere.** Every margin is 16 px, so a heading floats halfway between two blocks and a card's padding equals the gap between cards. Nothing groups. Pick values by relation (ux.md section 5), not by habit.
+- **Margins that add up in boxes.** A paragraph's margin adds to its box's padding (a box with padding does not collapse it), so cards look bottom-heavy. Reset the first and last child's margin, or use `gap`.
 - **Large fixed gaps around every image or block** look like empty bands in long text and on a phone. Scale breaks with the text size.
 - **HTML minification can remove the space** between a word and the next inline element, so two words run together. Read the rendered text, not only the layout.
 

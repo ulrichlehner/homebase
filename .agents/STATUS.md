@@ -11,6 +11,7 @@ Updated: 2026-12-05 23:00
 - Pick which upgrades to do now: Dependabot lists open high or critical alerts, many for files that no longer exist (`databot/Pipfile.lock`, `databot/package-lock.json`).
 - Choose the remaining optional guides: ui-design, dev-tooling (`./agent guides`).
 - Move `docs/energy-fusion-plan.md` into an OpenSpec spec, or keep it as a doc.
+- Run the playbook installer once by hand to update the skipped workflow files.
 
 ## Workstreams
 

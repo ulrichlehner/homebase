@@ -1,17 +1,17 @@
 ---
 name: dev-tooling
-description: Optional guide. Put every dev tool of the project in the dev container, and give VS Code and Zed the same tasks and debug configs. Use when the guide is adopted or chosen, when you add a tool, build, test or run command, and when a tool is missing on the host.
+description: Use when you add a tool, build, test or run command, or a tool is missing on the host. Every dev tool in the dev container; same tasks in VS Code and Zed.
 ---
 
 # Dev tooling
 
-Nothing is installed on the host (the developer's own computer). Every dev tool runs in the dev container, a Docker container that holds the project's tools (`.devcontainer/`), and both editors offer the same commands ([playbook ADR 0035](https://github.com/ulrichlehner/agent-playbook/blob/main/docs/adr/0035-dev-container-and-editors.md)). This is a guide: it applies only when the project adopted it (`guides` skill).
+Nothing is installed on the host (the developer's own computer). Every dev tool runs in the dev container, a Docker container that holds the project's tools (`.devcontainer/`), and both editors offer the same commands ([playbook ADR 0035](https://github.com/ulrichlehner/agent-playbook/blob/main/docs/adr/0035-dev-container-and-editors.md)).
 
 ## Rules
 
 1. Put every dev tool (runtimes, compilers, linters, CLIs) in `.devcontainer/Dockerfile`. Never on the host. Do not change its `FROM` line; playbook updates set the tag.
-2. Run commands in the container: `./agent sh -c '<command>'`. After a change to the Dockerfile: `./agent rebuild`.
-3. Give VS Code and Zed the same commands: tasks in `.vscode/tasks.json` and `.zed/tasks.json`, debug configs in `.vscode/launch.json` and `.zed/debug.json`, with the same names. `sh .agents/scripts/editor-check.sh` compares them.
+2. Run commands in the container: `./agent sh -c '<command>'`. After a change to the Dockerfile: `./agent rebuild`. After any change to `.devcontainer/`, also start it the way the editor does (`verify` skill).
+3. Give VS Code and Zed the same commands, with the same names: tasks in `.vscode/tasks.json` and `.zed/tasks.json`, debug configs in `.vscode/launch.json` and `.zed/debug.json`. A command may be a launch config in one editor and a task in the other (Zed cannot run a VS Code launcher that starts a server). A label may end with its address, for example `(localhost:4321)`. `sh .agents/scripts/editor-check.sh` compares them.
 4. Each task calls one script or command. Add build, test and run tasks for the stack.
 
 ## Pitfalls

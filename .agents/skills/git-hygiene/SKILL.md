@@ -1,6 +1,6 @@
 ---
 name: git-hygiene
-description: Keep local git clean - work on short-lived feature branches, return to an up-to-date main when no feature is in progress, and delete merged branches. Use before starting new work, after a PR is merged, and when the user asks to clean up branches.
+description: Use before new work, after a PR merges, or when asked to clean branches. Short-lived feature branches; back to an up-to-date main; delete merged branches.
 ---
 
 # Git hygiene

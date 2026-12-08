@@ -3,13 +3,20 @@
 
 # History lives in the project (.devcontainer/.history, gitignored), so it survives rebuilds and volume prunes.
 ws="${AGENT_WORKSPACE:-$PWD}"
-if [ -d "$ws/.devcontainer" ]; then
-  mkdir -p "$ws/.devcontainer/.history" && HISTFILE="$ws/.devcontainer/.history/zsh_history"
-else
-  HISTFILE="$HOME/.zsh_history"
-fi
 HISTSIZE=200000
 SAVEHIST=200000
+HISTFILE="$HOME/.zsh_history"
+if [ -d "$ws/.devcontainer" ]; then
+  mkdir -p "$ws/.devcontainer/.history" && HISTFILE="$ws/.devcontainer/.history/zsh_history"
+  _agent_histfile="$HISTFILE"
+  # VS Code's terminal resets HISTFILE to ~/.zsh_history (the shared login volume) after this file. Take it back
+  # once, before the first prompt, and load the project's history instead. A path set on purpose stays.
+  _agent_history() {
+    precmd_functions=(${precmd_functions:#_agent_history})
+    [ "$HISTFILE" = "$HOME/.zsh_history" ] && fc -p "$_agent_histfile" "$HISTSIZE" "$SAVEHIST"
+  }
+  precmd_functions+=(_agent_history)
+fi
 setopt share_history hist_ignore_all_dups extended_history hist_reduce_blanks
 
 # Completion (zsh's own, no framework).

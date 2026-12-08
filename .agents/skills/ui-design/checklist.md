@@ -7,7 +7,7 @@ Use it to set up tokens, and before you report UI work as done. Each item preven
 - [ ] Colour: surfaces, text (normal, muted, faint), border, accent, focus, and status (success, warning, error, info) kept apart from the brand accent.
 - [ ] Accent split by role when one colour cannot pass every pair: non-text (3:1), text (4.5:1), and fill under text (4.5:1).
 - [ ] Typography: font families with full fallback stacks, a size scale of at most about 12 steps, line heights, letter spacing, weights.
-- [ ] Spacing: a primitive scale on one grid, plus semantic tokens for stacks, sections and gutters. Breaks in running text (paragraph, block, heading by level) scale with the body text size.
+- [ ] Spacing: a primitive scale on a 4 px grid, plus role tokens: inset, inline gap, stack gap, group gap, section gap. Breaks in running text (paragraph, block, heading by level) scale with the body text size.
 - [ ] Layout: container widths, header height, scroll offset for anchor jumps.
 - [ ] Breakpoints: 3 to 5 named ones. Code that needs them (JS, native) reads the same source, or a check proves they match.
 - [ ] Every number with a visual effect in script (offsets, thresholds, durations) reads a token.
@@ -35,7 +35,7 @@ Use it to set up tokens, and before you report UI work as done. Each item preven
 
 ## Before you report
 
-- [ ] Checks pass: token contrast, `literals.sh`, accessibility scan, overflow.
+- [ ] Checks pass: token contrast, `literals.sh` (colours and spacing), `spacing-check.js`, accessibility scan, overflow.
 - [ ] The UX check in [ux.md](ux.md) passes.
-- [ ] Screenshots at 375 px and desktop, every theme, reduced motion on.
+- [ ] Screenshots at 375 px and desktop, every theme, reduced motion on; once more with the spacing overlay.
 - [ ] For a change to an existing UI: before and after screenshots, and the user's OK for each visible change.
