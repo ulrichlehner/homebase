@@ -1,9 +1,11 @@
 version 0.48.0
 harness claude
 guide ci-speed adopted
+guide dev-tooling offered
 guide github-setup adopted
 guide maintain adopted
 guide testing adopted
+guide ui-design offered
 4031c9e32db27ef2847e627e5d492538a2c0d1eab4a3a5df67c37dd05049010e .agents/UPDATING.md
 320b8f5aa679706e754956dab818e9ba8a05451db9afee957d06de11026d2dd9 .agents/guides.md
 c93aefe5f7bc1a20d2b428014b9fda5cd84c1458c14074ad9fc5def288345a89 .agents/sandbox/Dockerfile
